@@ -32,60 +32,60 @@ async function seedIfEmptyInner(): Promise<void> {
   // ---- Users ----
   const pw = hashPassword('Demo1234!');
   const users: Record<string, string> = {};
-  const mkUser = (key: string, email: string, name: string, superAdmin = false): string => {
+  const mkUser = async (key: string, email: string, name: string, superAdmin = false): Promise<string> => {
     const id = newId('usr');
     users[key] = id;
-    insert('users', {
+    await insert('users', {
       id, email, password_hash: pw, name, is_super_admin: superAdmin,
       status: 'active', reset_token_hash: null, reset_token_expires: null, created_at: now, updated_at: now,
     });
     return id;
   };
-  mkUser('super', 'admin@platform.com', 'Platform Super Admin', true);
-  mkUser('owner', 'owner@growzenix.com', 'Alex Morgan');
-  mkUser('manager', 'manager@growzenix.com', 'Priya Shah');
-  mkUser('exec1', 'james@growzenix.com', 'James Wilson');
-  mkUser('exec2', 'sara@growzenix.com', 'Sara Khan');
-  mkUser('analyst', 'analyst@growzenix.com', 'Tom Brown');
-  mkUser('b_owner', 'owner@agencyb.com', 'Bilal Ahmed');
+  await mkUser('super', 'admin@platform.com', 'Platform Super Admin', true);
+  await mkUser('owner', 'owner@growzenix.com', 'Alex Morgan');
+  await mkUser('manager', 'manager@growzenix.com', 'Priya Shah');
+  await mkUser('exec1', 'james@growzenix.com', 'James Wilson');
+  await mkUser('exec2', 'sara@growzenix.com', 'Sara Khan');
+  await mkUser('analyst', 'analyst@growzenix.com', 'Tom Brown');
+  await mkUser('b_owner', 'owner@agencyb.com', 'Bilal Ahmed');
 
   // ---- Workspaces ----
   const wsGrowzenix = newId('ws');
-  insert('workspaces', {
+  await insert('workspaces', {
     id: wsGrowzenix, agency_name: 'Growzenix', slug: 'growzenix', plan: 'growth', status: 'active',
     timezone: 'Europe/London', currency_default: 'GBP', logo_url: null,
     email_settings_json: JSON.stringify({ from_name: 'Growzenix Sales', reply_to: 'hello@growzenix.com', approval_mode: 'human' }),
     created_at: now, updated_at: now,
   });
   const wsAgencyB = newId('ws');
-  insert('workspaces', {
+  await insert('workspaces', {
     id: wsAgencyB, agency_name: 'Agency B (Demo Isolation)', slug: 'agency-b', plan: 'starter', status: 'active',
     timezone: 'Asia/Karachi', currency_default: 'USD', logo_url: null,
     email_settings_json: JSON.stringify({ from_name: 'Agency B', reply_to: 'hello@agencyb.com', approval_mode: 'human' }),
     created_at: now, updated_at: now,
   });
 
-  const mkMember = (userId: string, wsId: string, role: string): void => {
-    insert('memberships', {
+  const mkMember = async (userId: string, wsId: string, role: string): Promise<void> => {
+    await insert('memberships', {
       id: newId('mem'), user_id: userId, workspace_id: wsId, role,
       invited_by: null, status: 'active', created_at: now,
     });
   };
-  mkMember(users.owner, wsGrowzenix, 'owner');
-  mkMember(users.manager, wsGrowzenix, 'manager');
-  mkMember(users.exec1, wsGrowzenix, 'executive');
-  mkMember(users.exec2, wsGrowzenix, 'executive');
-  mkMember(users.analyst, wsGrowzenix, 'analyst');
-  mkMember(users.b_owner, wsAgencyB, 'owner');
+  await mkMember(users.owner, wsGrowzenix, 'owner');
+  await mkMember(users.manager, wsGrowzenix, 'manager');
+  await mkMember(users.exec1, wsGrowzenix, 'executive');
+  await mkMember(users.exec2, wsGrowzenix, 'executive');
+  await mkMember(users.analyst, wsGrowzenix, 'analyst');
+  await mkMember(users.b_owner, wsAgencyB, 'owner');
 
   // ---- Deal stages (both workspaces) ----
   for (const wsId of [wsGrowzenix, wsAgencyB]) {
-    DEFAULT_STAGES.forEach((s, i) => {
-      insert('deal_stages', {
+    await Promise.all(DEFAULT_STAGES.map(async (s, i) => {
+      await insert('deal_stages', {
         id: newId('stg'), workspace_id: wsId, name: s.name,
         position: i, probability_default: s.probability, kind: s.kind,
       });
-    });
+    }));
   }
 
   // ---- Scoring rules (Growzenix: target UK businesses) ----
@@ -98,7 +98,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { name: 'Referral / LinkedIn source', field: 'source', operator: 'in', value: 'referral,linkedin', points: 10 },
   ];
   for (const r of scoring) {
-    insert('scoring_rules', {
+    await insert('scoring_rules', {
       id: newId('scr'), workspace_id: wsGrowzenix, ...r, active: true, created_at: now, updated_at: now,
     });
   }
@@ -112,7 +112,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { name: 'No-response follow-up', category: 'no_response', subject: 'Should I close the file, {{contact_name}}?', body: 'Hi {{contact_name}},\n\nI have not heard back so I assume priorities changed. Should I close the file, or would later in the quarter be better?\n\nBest,\n{{sender_name}}\n\n(Reply "unsubscribe" to opt out.)' },
   ];
   for (const t of templates) {
-    insert('templates', {
+    await insert('templates', {
       id: newId('tpl'), workspace_id: wsGrowzenix, channel: 'email', ...t, created_at: now, updated_at: now,
     });
   }
@@ -168,7 +168,7 @@ async function seedIfEmptyInner(): Promise<void> {
     },
   ];
   for (const a of automations) {
-    insert('automation_rules', {
+    await insert('automation_rules', {
       id: newId('rul'), workspace_id: wsGrowzenix, name: a.name, trigger: a.trigger,
       conditions_json: JSON.stringify(a.conditions), actions_json: JSON.stringify(a.actions),
       delay_seconds: 0, active: true, created_at: now, updated_at: now,
@@ -266,7 +266,7 @@ async function seedIfEmptyInner(): Promise<void> {
     const id = newId('led');
     leadIds[s.key] = id;
     const domain = normalizeDomain(s.website);
-    insert('leads', {
+    await insert('leads', {
       id, workspace_id: wsGrowzenix, company_name: s.company, website: s.website, domain,
       industry: s.industry, country: s.country, company_type: s.type, source: s.source, status: s.status,
       owner_id: users[s.owner], score: 0, notes: s.notes, tags: s.tags,
@@ -276,7 +276,7 @@ async function seedIfEmptyInner(): Promise<void> {
     });
     leadRows.push(await getLead(wsGrowzenix, id) as unknown as Lead);
     for (const c of s.contacts) {
-      insert('contacts', {
+      await insert('contacts', {
         id: newId('con'), workspace_id: wsGrowzenix, lead_id: id, name: c.name, job_title: c.title,
         business_email: c.email, phone: c.phone, linkedin_url: c.linkedin ?? null,
         data_source: 'manual research (LinkedIn / website)', lawful_basis_notes:
@@ -308,21 +308,21 @@ async function seedIfEmptyInner(): Promise<void> {
     { lead: 'l10', title: 'Gym lead-gen campaign', service: 'Paid Ads', amount: 4800, currency: 'GBP', stage: 'Lost', owner: 'exec2', close: -5, prob: 0, loss: 'Price - chose freelancer' },
   ];
   const dealIds: Record<string, string> = {};
-  dealSeeds.forEach((d, i) => {
+  await Promise.all(dealSeeds.map(async (d, i) => {
     const id = newId('del');
     dealIds[d.lead] = id;
-    insert('deals', {
+    await insert('deals', {
       id, workspace_id: wsGrowzenix, lead_id: leadIds[d.lead], title: d.title, service: d.service,
       amount: d.amount, currency: d.currency, stage: d.stage, probability: d.prob,
       expected_close_date: DAYS(d.close), owner_id: users[d.owner], loss_reason: (d as { loss?: string }).loss ?? null,
       created_at: DAYS(-35 + i * 3), updated_at: now,
     });
-    insert('activities', {
+    await insert('activities', {
       id: newId('act'), workspace_id: wsGrowzenix, lead_id: leadIds[d.lead], deal_id: id,
       user_id: users[d.owner], type: 'stage_change', channel: 'system',
       summary: `Deal "${d.title}" created at stage ${d.stage}`, outcome: null, timestamp: DAYS(-35 + i * 3),
     });
-  });
+  }));
 
   // ---- Activities ----
   const activities = [
@@ -334,7 +334,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { lead: 'l8', user: 'exec1', type: 'note', channel: 'system', summary: 'Deal won - onboarding checklist created', outcome: null, at: -10 },
   ];
   for (const a of activities) {
-    insert('activities', {
+    await insert('activities', {
       id: newId('act'), workspace_id: wsGrowzenix, lead_id: leadIds[a.lead], deal_id: dealIds[a.lead] ?? null,
       user_id: users[a.user], type: a.type, channel: a.channel, summary: a.summary,
       outcome: a.outcome, timestamp: DAYS(a.at),
@@ -351,7 +351,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { title: 'Research NovaLogistics tech stack', lead: 'l7', user: 'exec2', due: 5, pri: 'low' },
   ];
   for (const t of tasks) {
-    insert('tasks', {
+    await insert('tasks', {
       id: newId('tsk'), workspace_id: wsGrowzenix, title: t.title, description: null,
       lead_id: leadIds[t.lead], assigned_to: users[t.user], due_at: DAYS(t.due),
       status: 'open', priority: t.pri, source: 'manual', created_at: now, updated_at: now,
@@ -366,7 +366,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { title: 'UrbanBuild pitch (completed)', lead: 'l4', start: -7, status: 'completed', attendee: 'Mark Evans', link: 'https://meet.growzenix.com/urbanbuild', outcome: 'Positive - wants proposal' },
   ];
   for (const m of meetings) {
-    insert('meetings', {
+    await insert('meetings', {
       id: newId('mtg'), workspace_id: wsGrowzenix, lead_id: leadIds[m.lead], deal_id: dealIds[m.lead] ?? null,
       title: m.title, start_at: DAYS(m.start), end_at: DAYS(m.start) /* +30min conceptually */,
       timezone: 'Europe/London', attendee: m.attendee, meeting_link: m.link,
@@ -377,12 +377,12 @@ async function seedIfEmptyInner(): Promise<void> {
   }
 
   // ---- Proposals ----
-  insert('proposals', {
+  await insert('proposals', {
     id: newId('prp'), workspace_id: wsGrowzenix, deal_id: dealIds.l4, lead_id: leadIds.l4, version: 1,
     amount: 25000, currency: 'GBP', status: 'sent', file_url: 'https://files.growzenix.com/proposals/urbanbuild-v1.pdf',
     sent_at: DAYS(-5), valid_until: DAYS(25), created_at: now, updated_at: now,
   });
-  insert('proposals', {
+  await insert('proposals', {
     id: newId('prp'), workspace_id: wsGrowzenix, deal_id: dealIds.l5, lead_id: leadIds.l5, version: 2,
     amount: 12000, currency: 'GBP', status: 'draft', file_url: null,
     sent_at: null, valid_until: DAYS(30), created_at: now, updated_at: now,
@@ -390,21 +390,21 @@ async function seedIfEmptyInner(): Promise<void> {
 
   // ---- Clients + onboarding + invoices ----
   const clientId = newId('cli');
-  insert('clients', {
+  await insert('clients', {
     id: clientId, workspace_id: wsGrowzenix, lead_id: leadIds.l8, deal_id: dealIds.l8,
     name: 'The Coffee Foundry', services: 'SEO, Content Marketing',
     scope: '12-month retainer: 8 articles/month, technical SEO, local SEO for 2 cafes',
     promised_deadline: DAYS(14), retainer_amount: 1200, currency: 'GBP', billing_cycle: 'monthly',
     status: 'active', onboarded_at: DAYS(-8), created_at: now, updated_at: now,
   });
-  ONBOARDING_CHECKLIST.forEach((title, i) => {
-    insert('onboarding_items', {
+  await Promise.all(ONBOARDING_CHECKLIST.map(async (title, i) => {
+    await insert('onboarding_items', {
       id: newId('onb'), workspace_id: wsGrowzenix, client_id: clientId, title,
       status: i < 3 ? 'done' : 'open', due_at: DAYS(-7 + i * 2), assigned_to: users.exec1, created_at: now, updated_at: now,
     });
-  });
+  }));
   const clientId2 = newId('cli');
-  insert('clients', {
+  await insert('clients', {
     id: clientId2, workspace_id: wsGrowzenix, lead_id: null, deal_id: null,
     name: 'Oakwood Interiors', services: 'Web Design & Development',
     scope: 'One-time website project', promised_deadline: DAYS(30),
@@ -420,7 +420,7 @@ async function seedIfEmptyInner(): Promise<void> {
     { client: clientId, num: 'INV-2026-031', amount: 1200, cur: 'GBP', issue: -62, due: -32, status: 'paid', paid: -30, ref: 'STRIPE-7210', rec: 1 },
   ];
   for (const iv of invSeed) {
-    insert('invoices', {
+    await insert('invoices', {
       id: newId('inv'), workspace_id: wsGrowzenix, client_id: iv.client, invoice_number: iv.num,
       amount: iv.amount, currency: iv.cur, issue_date: DAYS(iv.issue), due_date: DAYS(iv.due),
       status: iv.status, paid_at: iv.paid !== null ? DAYS(iv.paid) : null, payment_reference: iv.ref,
@@ -429,7 +429,7 @@ async function seedIfEmptyInner(): Promise<void> {
   }
 
   // ---- One outreach message (draft awaiting approval) ----
-  insert('outreach_messages', {
+  await insert('outreach_messages', {
     id: newId('out'), workspace_id: wsGrowzenix, lead_id: leadIds.l2,
     contact_id: (await listContactsByLead(wsGrowzenix, leadIds.l2))[0]?.id ?? null,
     channel: 'email', template_id: (await listTemplates(wsGrowzenix)).find((t) => t.category === 'initial_outreach')?.id ?? null,
@@ -441,7 +441,7 @@ async function seedIfEmptyInner(): Promise<void> {
 
   // ---- Agency B data (tenant-isolation demo) ----
   const bLead = newId('led');
-  insert('leads', {
+  await insert('leads', {
     id: bLead, workspace_id: wsAgencyB, company_name: 'Confidential Client B1',
     website: 'https://clientb1.example.com', domain: 'clientb1.example.com', industry: 'retail',
     country: 'Pakistan', company_type: 'unknown', source: 'manual', status: 'new',
@@ -451,12 +451,12 @@ async function seedIfEmptyInner(): Promise<void> {
   });
 
   // ---- Notifications ----
-  insert('notifications', {
+  await insert('notifications', {
     id: newId('ntf'), workspace_id: wsGrowzenix, user_id: users.owner,
     message: 'Welcome to Growzenix SalesOS. 8 automation rules are active.', link: '/dashboard', read: false, created_at: now,
   });
 
-  insert('audit_logs', {
+  await insert('audit_logs', {
     id: newId('log'), workspace_id: null, user_id: null, action: 'seed', entity: 'system',
     entity_id: null, detail_json: '{"note":"demo data seeded"}', timestamp: now,
   });
