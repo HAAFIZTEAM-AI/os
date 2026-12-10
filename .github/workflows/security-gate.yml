@@ -51,7 +51,7 @@ jobs:
         run: npx -y rls-doctor@0.5.8 check --schema-file supabase/schema.sql --fail-on high
 
       - name: tenant-guard — static guards
-        run: npx -y tenant-guard@0.47.0 run
+        run: npx tenant-guard run
 
       - name: Supabase CLI
         uses: supabase/setup-cli@v1
@@ -111,7 +111,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: tenant-guard — runtime tenant-isolation proofs
-        run: npx -y tenant-guard@0.47.0 all 2>&1 | tee /tmp/tenant-guard.log
+        run: npx tenant-guard all 2>&1 | tee /tmp/tenant-guard.log
         env:
           TENANT_GUARD_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
