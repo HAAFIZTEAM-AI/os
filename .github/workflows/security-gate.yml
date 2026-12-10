@@ -57,20 +57,36 @@ jobs:
         run: supabase db reset
 
       - name: rls-doctor — live local-stack audit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          echo "=== supabase status ==="
-          supabase status -o env | tee /tmp/sbstatus.txt | grep -oP '^(DB_URL|API_URL)=.*' || true
-          echo "::notice title=supabase status::$(tr '\n' '|' < /tmp/sbstatus.txt | head -c 300)"
+          supabase status -o env > /tmp/sbstatus.txt || true
           DB_URL=$(grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' /tmp/sbstatus.txt | tr -d '"' | head -1)
           DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
           echo "Auditing live DB at: ${DB_URL}"
           npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json 2> rls-live-stderr.txt
           status=$?
           echo "rls-doctor exit: ${status}"
-          echo "--- stderr ---"; cat rls-live-stderr.txt || true
-          echo "--- report ---"; cat rls-live-report.json || true
-          echo "::error title=rls-doctor exit ${status}::$( { cat rls-live-stderr.txt; echo; head -c 3000 rls-live-report.json; } | tr '\n' '|' | head -c 3500)"
+          cat rls-live-stderr.txt || true
+          cat rls-live-report.json || true
+          # Post the raw report as a sticky PR comment (readable even when the
+          # Actions log/artifact endpoints are down).
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            {
+              echo "### rls-doctor live report (exit ${status})"
+              echo '```json'
+              cat rls-live-report.json 2>/dev/null || true
+              cat rls-live-stderr.txt 2>/dev/null || true
+              echo '```'
+            } > /tmp/rls-comment.md
+            COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | startswith("### rls-doctor live report")) | .id' | head -1)
+            if [ -n "$COMMENT_ID" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body=@" /tmp/rls-comment.md" >/dev/null 2>&1 ||               gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)" >/dev/null
+            else
+              gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/rls-comment.md >/dev/null
+            fi
+          fi
           exit ${status}
 
       - name: Upload rls-doctor live report
