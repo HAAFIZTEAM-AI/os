@@ -79,6 +79,7 @@ jobs:
           # Post the raw report as a sticky PR comment (readable even when the
           # Actions log/artifact endpoints are down).
           PR_NUMBER=$(gh pr list --repo "${{ github.repository }}" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -z "${PR_NUMBER}" ]; then PR_NUMBER=$(gh pr view --json number --jq '.number' 2>/dev/null || true); fi
           if [ -n "${PR_NUMBER}" ]; then
             {
               echo "### rls-doctor live report (exit ${status})"
@@ -89,7 +90,7 @@ jobs:
             } > /tmp/rls-comment.md
             COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | startswith("### rls-doctor live report")) | .id' | head -1)
             if [ -n "$COMMENT_ID" ]; then
-              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body=@" /tmp/rls-comment.md" >/dev/null 2>&1 ||               gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)"
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)"
             else
               gh pr comment "$PR_NUMBER" --body-file /tmp/rls-comment.md
             fi || echo "WARN: could not post diagnostics comment"
