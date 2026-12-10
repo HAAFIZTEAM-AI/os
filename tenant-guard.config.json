@@ -1,0 +1,191 @@
+{
+  "$schema": "https://github.com/FedericoTs/tenant-guard/blob/main/examples/tenant-guard.config.json",
+  "migrations": {
+    "dir": "supabase/migrations",
+    "grandfather": []
+  },
+  "definerGrants": {
+    "baseline": 0,
+    "allowlist": []
+  },
+  "updatableViews": {
+    "exposedRoles": [
+      "anon",
+      "authenticated"
+    ],
+    "assumeDefaultWriteGrants": "auto",
+    "allowlist": []
+  },
+  "routeOrgScoping": {
+    "routesDir": "src/app/api",
+    "allowlist": []
+  },
+  "rlsProof": {
+    "urlEnv": "TENANT_GUARD_DATABASE_URL",
+    "role": "authenticated",
+    "becomeTenant": [
+      "select set_config('app.current_tenant', $1, true)"
+    ],
+    "grandfather": []
+  },
+  "rlsDrift": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": [
+      "public.activities::activities_delete",
+      "public.activities::activities_insert",
+      "public.activities::activities_select",
+      "public.activities::activities_update",
+      "public.audits::audits_delete",
+      "public.audits::audits_insert",
+      "public.audits::audits_select",
+      "public.audits::audits_update",
+      "public.automation_rules::automation_rules_select",
+      "public.automation_runs::automation_runs_select",
+      "public.clients::clients_delete",
+      "public.clients::clients_insert",
+      "public.clients::clients_select",
+      "public.clients::clients_update",
+      "public.contacts::contacts_delete",
+      "public.contacts::contacts_insert",
+      "public.contacts::contacts_select",
+      "public.contacts::contacts_update",
+      "public.deal_stages::deal_stages_select",
+      "public.deals::deals_delete",
+      "public.deals::deals_insert",
+      "public.deals::deals_select",
+      "public.deals::deals_update",
+      "public.invoices::invoices_delete",
+      "public.invoices::invoices_insert",
+      "public.invoices::invoices_select",
+      "public.invoices::invoices_update",
+      "public.leads::leads_delete",
+      "public.leads::leads_insert",
+      "public.leads::leads_select",
+      "public.leads::leads_update",
+      "public.meetings::meetings_delete",
+      "public.meetings::meetings_insert",
+      "public.meetings::meetings_select",
+      "public.meetings::meetings_update",
+      "public.onboarding_items::onboarding_items_delete",
+      "public.onboarding_items::onboarding_items_insert",
+      "public.onboarding_items::onboarding_items_select",
+      "public.onboarding_items::onboarding_items_update",
+      "public.outreach_messages::outreach_messages_delete",
+      "public.outreach_messages::outreach_messages_insert",
+      "public.outreach_messages::outreach_messages_select",
+      "public.outreach_messages::outreach_messages_update",
+      "public.proposals::proposals_delete",
+      "public.proposals::proposals_insert",
+      "public.proposals::proposals_select",
+      "public.proposals::proposals_update",
+      "public.scoring_rules::scoring_rules_select",
+      "public.settings::settings_select",
+      "public.tasks::tasks_delete",
+      "public.tasks::tasks_insert",
+      "public.tasks::tasks_select",
+      "public.tasks::tasks_update",
+      "public.templates::templates_select"
+    ]
+  },
+  "anonWrites": {
+    "role": "anon",
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "anonReads": {
+    "role": "anon",
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "schemaTenancy": {
+    "allowlist": []
+  },
+  "createGrants": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "crossTenantFk": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "defaultPrivileges": {
+    "schemas": [
+      "public"
+    ],
+    "failRoles": [
+      "PUBLIC"
+    ],
+    "allowlist": []
+  },
+  "poolerBleed": {
+    "schemas": [
+      "public"
+    ],
+    "sourceDirs": [
+      "src",
+      "app",
+      "lib",
+      "server",
+      "api",
+      "db"
+    ],
+    "allowlist": []
+  },
+  "shadowTables": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "roleCapabilities": {
+    "allowlist": []
+  },
+  "definerRpc": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "realtimeIsolation": {
+    "topicSeparator": ":",
+    "allowlist": []
+  },
+  "constraintOracles": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "storageIsolation": {
+    "pathSegment": 1,
+    "allowlist": []
+  },
+  "mfaEnforcement": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "identityTrust": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  },
+  "viewIsolation": {
+    "schemas": [
+      "public"
+    ],
+    "allowlist": []
+  }
+}
