@@ -566,3 +566,13 @@ create trigger audit_logs_append_only
 revoke execute on function public.fn_user_org_ids() from public;
 revoke execute on function public.fn_audit_logs_append_only() from public, anon, authenticated, service_role;
 grant execute on function public.fn_user_org_ids() to anon, authenticated, service_role;
+
+-- least-privilege table/sequence grants (see migration 0006)
+revoke all on all tables in schema public from public;
+revoke truncate on all tables in schema public from anon, authenticated, service_role;
+revoke insert, update, delete, truncate on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon, public;
+grant select on all tables in schema public to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+revoke execute on all functions in schema public from public;
