@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listContacts } from '@/lib/data';
 import { Badge, EmptyState, PageHeader } from '@/components/ui';
 import { PatchButton } from '@/components/client/crud';
 
@@ -12,13 +12,7 @@ export default async function ContactsPage() {
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const contacts = all<{
-    id: string; name: string; job_title: string | null; business_email: string | null; phone: string | null;
-    linkedin_url: string | null; do_not_contact: number; data_source: string | null; lawful_basis_notes: string | null;
-    company_name: string; lead_id: string;
-  }>(
-    `SELECT c.*, l.company_name FROM contacts c JOIN leads l ON l.id = c.lead_id
-     WHERE c.workspace_id = ? ORDER BY c.do_not_contact, c.created_at DESC`, ws.id);
+  const contacts = await listContacts(ws.id);
 
   return (
     <div>

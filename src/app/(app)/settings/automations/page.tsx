@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listAutomationRules, listAutomationRuns } from '@/lib/data';
 import { fmtDateTime, pretty } from '@/lib/format';
 import { Badge, Card, PageHeader, StatusBadge } from '@/components/ui';
 import { PatchButton, PostButton, QuickForm } from '@/components/client/crud';
@@ -12,17 +12,12 @@ export default async function AutomationsPage() {
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const rules = all<{
-    id: string; name: string; trigger: string; conditions_json: string; actions_json: string;
-    delay_seconds: number; active: number;
-  }>('SELECT * FROM automation_rules WHERE workspace_id = ? ORDER BY created_at', ws.id);
-  const runs = all<{
-    id: string; status: string; attempts: number; result_summary: string | null; error_log: string | null;
-    started_at: string; record_type: string; rule_name: string;
-  }>(
-    `SELECT r.*, a.name AS rule_name FROM automation_runs r
-     JOIN automation_rules a ON a.id = r.rule_id
-     WHERE r.workspace_id = ? ORDER BY r.started_at DESC LIMIT 30`, ws.id);
+  const rules = (await listAutomationRules(ws.id)).map((r) => ({
+    ...r,
+    conditions_json: JSON.stringify(r.conditions_json),
+    actions_json: JSON.stringify(r.actions_json),
+  }));
+  const runs = await listAutomationRuns(ws.id);
 
   return (
     <div>

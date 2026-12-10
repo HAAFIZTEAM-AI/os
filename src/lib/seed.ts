@@ -1,4 +1,6 @@
-import { db, get, insert, newId, nowIso, isSeeded, run } from './db';
+import {
+  seedInsert as insert, getLead, listContactsByLead, listTemplates, newId, nowIso, isSeeded, updateLead,
+} from './data';
 import { hashPassword } from './auth';
 import { computeScore, loadScoringRules } from './scoring';
 import { normalizeDomain } from './csv';
@@ -12,8 +14,18 @@ import { DEFAULT_STAGES, ONBOARDING_CHECKLIST, type Lead } from './types';
 
 const DAYS = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
-export function seedIfEmpty(): void {
-  if (isSeeded()) return;
+export async function seedIfEmpty(): Promise<void> {
+  try {
+    await seedIfEmptyInner();
+  } catch (e) {
+    // Boot must not crash when the database is unreachable (e.g. misconfigured
+    // env or network outage) — log loudly and let pages surface their own errors.
+    console.error('[seed] skipped:', e instanceof Error ? e.message : e);
+  }
+}
+
+async function seedIfEmptyInner(): Promise<void> {
+  if (await isSeeded()) return;
   const now = nowIso();
   console.log('[seed] Seeding Growzenix SalesOS demo data...');
 
@@ -24,7 +36,7 @@ export function seedIfEmpty(): void {
     const id = newId('usr');
     users[key] = id;
     insert('users', {
-      id, email, password_hash: pw, name, is_super_admin: superAdmin ? 1 : 0,
+      id, email, password_hash: pw, name, is_super_admin: superAdmin,
       status: 'active', reset_token_hash: null, reset_token_expires: null, created_at: now, updated_at: now,
     });
     return id;
@@ -87,7 +99,7 @@ export function seedIfEmpty(): void {
   ];
   for (const r of scoring) {
     insert('scoring_rules', {
-      id: newId('scr'), workspace_id: wsGrowzenix, ...r, active: 1, created_at: now, updated_at: now,
+      id: newId('scr'), workspace_id: wsGrowzenix, ...r, active: true, created_at: now, updated_at: now,
     });
   }
 
@@ -159,7 +171,7 @@ export function seedIfEmpty(): void {
     insert('automation_rules', {
       id: newId('rul'), workspace_id: wsGrowzenix, name: a.name, trigger: a.trigger,
       conditions_json: JSON.stringify(a.conditions), actions_json: JSON.stringify(a.actions),
-      delay_seconds: 0, active: 1, created_at: now, updated_at: now,
+      delay_seconds: 0, active: true, created_at: now, updated_at: now,
     });
   }
 
@@ -258,11 +270,11 @@ export function seedIfEmpty(): void {
       id, workspace_id: wsGrowzenix, company_name: s.company, website: s.website, domain,
       industry: s.industry, country: s.country, company_type: s.type, source: s.source, status: s.status,
       owner_id: users[s.owner], score: 0, notes: s.notes, tags: s.tags,
-      budget_fit: s.budget ? 1 : 0, decision_maker_identified: s.dm ? 1 : 0,
-      archived: s.status === 'lost' ? 0 : 0, created_by: users.owner,
+      budget_fit: !!s.budget, decision_maker_identified: !!s.dm,
+      archived: false, created_by: users.owner,
       created_at: DAYS(-40 + Math.floor(Math.random() * 30)), updated_at: now,
     });
-    leadRows.push(get<Lead>('SELECT * FROM leads WHERE id = ?', id)!);
+    leadRows.push(await getLead(wsGrowzenix, id) as unknown as Lead);
     for (const c of s.contacts) {
       insert('contacts', {
         id: newId('con'), workspace_id: wsGrowzenix, lead_id: id, name: c.name, job_title: c.title,
@@ -271,16 +283,16 @@ export function seedIfEmpty(): void {
           s.type === 'corporate_subscriber'
             ? 'B2B corporate subscriber outreach - legitimate interests; identity & opt-out in every message'
             : 'Sole trader/partnership - PECR applies; confirm soft opt-in or consent before marketing email',
-        do_not_contact: c.dnc ? 1 : 0, created_at: now, updated_at: now,
+        do_not_contact: !!c.dnc, created_at: now, updated_at: now,
       });
     }
   }
 
   // Apply scoring
-  const rules = loadScoringRules(wsGrowzenix);
+  const rules = await loadScoringRules(wsGrowzenix);
   for (const l of leadRows) {
     const { score } = computeScore(l, rules);
-    run('UPDATE leads SET score = ? WHERE id = ?', score, l.id);
+    await updateLead(wsGrowzenix, l.id, { score } as never);
   }
 
   // ---- Deals ----
@@ -419,12 +431,12 @@ export function seedIfEmpty(): void {
   // ---- One outreach message (draft awaiting approval) ----
   insert('outreach_messages', {
     id: newId('out'), workspace_id: wsGrowzenix, lead_id: leadIds.l2,
-    contact_id: get<{ id: string }>('SELECT id FROM contacts WHERE lead_id = ?', leadIds.l2)?.id ?? null,
-    channel: 'email', template_id: get<{ id: string }>("SELECT id FROM templates WHERE workspace_id = ? AND category = 'initial_outreach'", wsGrowzenix)?.id ?? null,
+    contact_id: (await listContactsByLead(wsGrowzenix, leadIds.l2))[0]?.id ?? null,
+    channel: 'email', template_id: (await listTemplates(wsGrowzenix)).find((t) => t.category === 'initial_outreach')?.id ?? null,
     subject: 'Quick idea for PeakSaaS',
     draft: 'Hi Daniel,\n\nI saw PeakSaaS requested a website audit - I have already spotted three quick wins on your homepage.\n\nWould a 15-minute walkthrough this week work?\n\nBest,\nAlex - Growzenix\n\n(Reply "unsubscribe" to opt out.)',
     approval_status: 'pending_approval', sent_at: null, reply_status: 'none',
-    do_not_contact_blocked: 0, created_by: users.manager, created_at: now, updated_at: now,
+    do_not_contact_blocked: false, created_by: users.manager, created_at: now, updated_at: now,
   });
 
   // ---- Agency B data (tenant-isolation demo) ----
@@ -434,14 +446,14 @@ export function seedIfEmpty(): void {
     website: 'https://clientb1.example.com', domain: 'clientb1.example.com', industry: 'retail',
     country: 'Pakistan', company_type: 'unknown', source: 'manual', status: 'new',
     owner_id: users.b_owner, score: 0, notes: 'Agency B private data - must never appear in Growzenix workspace.',
-    tags: 'private', budget_fit: 0, decision_maker_identified: 0, archived: 0,
+    tags: 'private', budget_fit: false, decision_maker_identified: false, archived: false,
     created_by: users.b_owner, created_at: now, updated_at: now,
   });
 
   // ---- Notifications ----
   insert('notifications', {
     id: newId('ntf'), workspace_id: wsGrowzenix, user_id: users.owner,
-    message: 'Welcome to Growzenix SalesOS. 8 automation rules are active.', link: '/dashboard', read: 0, created_at: now,
+    message: 'Welcome to Growzenix SalesOS. 8 automation rules are active.', link: '/dashboard', read: false, created_at: now,
   });
 
   insert('audit_logs', {
@@ -449,7 +461,5 @@ export function seedIfEmpty(): void {
     entity_id: null, detail_json: '{"note":"demo data seeded"}', timestamp: now,
   });
 
-  // Touch so PRAGMA-using tools see a consistent db.
-  db().exec('PRAGMA user_version = 1');
   console.log('[seed] Done. Login with owner@growzenix.com / Demo1234!');
 }

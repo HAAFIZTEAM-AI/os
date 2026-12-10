@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
-import { all, get, newId, nowIso, run } from './db';
+import {
+  countLoginAttempts, createSessionRecord, deleteSessionRecord, deleteSessionsByUser,
+  getMembership, getSessionRecord, getUserByEmail, getUserById, getWorkspace,
+  nowIso, recordLoginAttempt as recordAttempt, updateUser,
+} from './data';
 import type { Membership, User, Workspace } from './types';
 
 /**
@@ -34,28 +38,20 @@ export function sha256(s: string): string {
   return crypto.createHash('sha256').update(s).digest('hex');
 }
 
-export function recordLoginAttempt(email: string, ip: string): void {
-  run('INSERT INTO login_attempts (email, ip, ts) VALUES (?, ?, ?)', email.toLowerCase(), ip, nowIso());
-  // Keep the table small.
-  run("DELETE FROM login_attempts WHERE ts < ?", new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+export async function recordLoginAttempt(email: string, ip: string): Promise<void> {
+  await recordAttempt(email.toLowerCase(), ip);
 }
 
-export function isRateLimited(email: string, ip: string): boolean {
+export async function isRateLimited(email: string, ip: string): Promise<boolean> {
   const since = new Date(Date.now() - ATTEMPT_WINDOW_MIN * 60 * 1000).toISOString();
-  const r = get<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND ip = ? AND ts > ?',
-    email.toLowerCase(), ip, since,
-  );
-  return (r?.n ?? 0) >= MAX_FAILED_ATTEMPTS;
+  const n = await countLoginAttempts(email.toLowerCase(), ip, since);
+  return n >= MAX_FAILED_ATTEMPTS;
 }
 
 export async function createSession(userId: string, workspaceId: string | null): Promise<string> {
   const token = crypto.randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
-  run(
-    'INSERT INTO sessions (id, user_id, workspace_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
-    sha256(token), userId, workspaceId, expires, nowIso(),
-  );
+  await createSessionRecord(sha256(token), userId, workspaceId, expires);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -69,7 +65,7 @@ export async function createSession(userId: string, workspaceId: string | null):
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) run('DELETE FROM sessions WHERE id = ?', sha256(token));
+  if (token) await deleteSessionRecord(sha256(token));
   jar.delete(SESSION_COOKIE);
 }
 
@@ -83,55 +79,60 @@ export interface SessionContext {
 export async function getSessionContext(): Promise<SessionContext | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const sess = get<{ user_id: string; workspace_id: string | null; expires_at: string }>(
-    'SELECT user_id, workspace_id, expires_at FROM sessions WHERE id = ?', sha256(token),
-  );
+  const sess = await getSessionRecord(sha256(token));
   if (!sess || new Date(sess.expires_at) < new Date()) return null;
-  const user = get<User>('SELECT * FROM users WHERE id = ? AND status = ?', sess.user_id, 'active');
-  if (!user) return null;
+  const userRow = await getUserById(sess.user_id);
+  if (!userRow || userRow.status !== 'active') return null;
+  const user = userRow as unknown as User;
 
   if (user.is_super_admin) {
-    const workspace = sess.workspace_id ? get<Workspace>('SELECT * FROM workspaces WHERE id = ?', sess.workspace_id) : null;
-    return { user, workspace: workspace ?? null, membership: null, role: 'super_admin' };
+    const wsRow = sess.workspace_id ? await getWorkspace(sess.workspace_id) : undefined;
+    return { user, workspace: (wsRow ?? null) as Workspace | null, membership: null, role: 'super_admin' };
   }
 
-  const membership = get<Membership>(
-    `SELECT * FROM memberships WHERE user_id = ? AND status = 'active'
-     AND workspace_id = COALESCE(?, (SELECT workspace_id FROM memberships WHERE user_id = ? AND status = 'active' LIMIT 1))`,
-    user.id, sess.workspace_id, user.id,
-  );
-  if (!membership) return null;
-  const workspace = get<Workspace>('SELECT * FROM workspaces WHERE id = ?', membership.workspace_id);
+  // Membership for the session workspace, or the user's first active membership.
+  let membership = sess.workspace_id ? await getMembership(sess.workspace_id, user.id) : undefined;
+  if (!membership || membership.status !== 'active') {
+    const wsList = await listUserWorkspaces(user.id);
+    const first = wsList[0];
+    membership = first ? await getMembership(first.id, user.id) : undefined;
+  }
+  if (!membership || membership.status !== 'active') return null;
+  const workspace = await getWorkspace(membership.workspace_id);
   if (!workspace || workspace.status !== 'active') return null;
-  return { user, workspace: workspace ?? null, membership, role: membership.role };
+  return { user, workspace: workspace as unknown as Workspace, membership: membership as unknown as Membership, role: membership.role };
 }
 
-export function setResetToken(email: string): { token: string; user: User } | null {
-  const user = get<User>('SELECT * FROM users WHERE email = ? AND status = ?', email.toLowerCase(), 'active');
-  if (!user) return null;
+export async function setResetToken(email: string): Promise<{ token: string; user: User } | null> {
+  const user = await getUserByEmail(email.toLowerCase());
+  if (!user || user.status !== 'active') return null;
   const token = crypto.randomBytes(24).toString('hex');
-  run(
-    'UPDATE users SET reset_token_hash = ?, reset_token_expires = ?, updated_at = ? WHERE id = ?',
-    sha256(token), new Date(Date.now() + 2 * 3600 * 1000).toISOString(), nowIso(), user.id,
-  );
-  return { token, user };
+  await updateUser(user.id, {
+    reset_token_hash: sha256(token),
+    reset_token_expires: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+    updated_at: nowIso(),
+  });
+  return { token, user: user as unknown as User };
 }
 
-export function resetPassword(token: string, newPassword: string): boolean {
-  const user = get<User>('SELECT * FROM users WHERE reset_token_hash = ?', sha256(token));
+export async function resetPassword(token: string, newPassword: string): Promise<boolean> {
+  const safe = sha256(token);
+  // Find the user by reset token hash (server-side lookup, not user input scoping).
+  const { supabase } = await import('./supabase');
+  const { data } = await supabase().from('users').select('*').eq('reset_token_hash', safe).limit(1);
+  const user = data?.[0] as unknown as User | undefined;
   if (!user || !user.reset_token_expires || new Date(user.reset_token_expires) < new Date()) return false;
-  run(
-    'UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_token_expires = NULL, updated_at = ? WHERE id = ?',
-    hashPassword(newPassword), nowIso(), user.id,
-  );
-  run('DELETE FROM sessions WHERE user_id = ?', user.id);
+  await updateUser(user.id, {
+    password_hash: hashPassword(newPassword),
+    reset_token_hash: null as unknown as string,
+    reset_token_expires: null as unknown as string,
+    updated_at: nowIso(),
+  });
+  await deleteSessionsByUser(user.id);
   return true;
 }
 
-export function listUserWorkspaces(userId: string): (Workspace & { role: string })[] {
-  return all<Workspace & { role: string }>(
-    `SELECT w.*, m.role FROM workspaces w JOIN memberships m ON m.workspace_id = w.id
-     WHERE m.user_id = ? AND m.status = 'active' AND w.status = 'active'`,
-    userId,
-  );
+export async function listUserWorkspaces(userId: string): Promise<Array<Workspace & { role: string }>> {
+  const { listUserWorkspaces: list } = await import('./data');
+  return (await list(userId)) as unknown as Array<Workspace & { role: string }>;
 }

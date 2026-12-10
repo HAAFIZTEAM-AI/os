@@ -7,7 +7,7 @@ import { Shell } from '@/components/shell';
 export const dynamic = 'force-dynamic';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  seedIfEmpty();
+  await seedIfEmpty();
   const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
 

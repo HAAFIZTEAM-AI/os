@@ -52,8 +52,8 @@ export interface Lead {
   score: number;
   notes: string | null;
   tags: string;
-  budget_fit: number;
-  decision_maker_identified: number;
+  budget_fit: number | boolean;
+  decision_maker_identified: number | boolean;
   archived: number;
   created_by: string | null;
   created_at: string;

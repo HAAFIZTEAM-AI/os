@@ -5,7 +5,7 @@ import { seedIfEmpty } from '@/lib/seed';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  seedIfEmpty();
+  await seedIfEmpty();
   const ctx = await getSessionContext();
   redirect(ctx ? '/dashboard' : '/login');
 }

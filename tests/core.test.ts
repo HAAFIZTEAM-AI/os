@@ -1,55 +1,19 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-// Use a scratch DB for tests, then load the libs.
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-test-'));
-process.env.SALESOS_DB_PATH = path.join(tmpDir, 'test.db');
-
-import { all, db, get, insert, newId, nowIso } from '@/lib/db';
-import { seedIfEmpty } from '@/lib/seed';
-import { computeScore, loadScoringRules } from '@/lib/scoring';
+/**
+ * Unit tests run without a database (pure logic).
+ * DB-backed behaviour (tenant isolation, idempotency, sweeps) is covered by
+ * supabase/tests/rls_test.sql (pgTAP) against a live project and by the
+ * DB suite below, which runs when SUPABASE_URL + SUPABASE_SECRET_KEY are set
+ * (CI runs it against `supabase start`'s local stack).
+ */
+import { computeScore, type ScoringRule } from '@/lib/scoring';
 import { autoMapColumns, buildRows, normalizeDomain, parseCsv, toCsv } from '@/lib/csv';
-import { conditionsMet, fireEvent, sweepDue, type AutomationRule } from '@/lib/automation';
+import { conditionsMet, type AutomationRule } from '@/lib/automation';
 import { can } from '@/lib/rbac';
 import { hashPassword, verifyPassword } from '@/lib/auth';
 
-beforeAll(() => {
-  seedIfEmpty();
-});
-
-describe('multi-tenant data model', () => {
-  it('seeds two isolated workspaces', () => {
-    const ws = all<{ id: string; agency_name: string }>('SELECT id, agency_name FROM workspaces');
-    expect(ws.length).toBe(2);
-    expect(ws.map((w) => w.agency_name)).toContain('Growzenix');
-  });
-
-  it('keeps workspace data isolated at query level', () => {
-    const growzenix = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
-    const agencyB = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'agency-b'")!;
-    const gzLeads = all('SELECT id FROM leads WHERE workspace_id = ?', growzenix.id);
-    const bLeads = all('SELECT id FROM leads WHERE workspace_id = ?', agencyB.id);
-    expect(gzLeads.length).toBeGreaterThan(5);
-    expect(bLeads.length).toBe(1);
-    // Agency B data must not appear when scoping by Growzenix workspace id.
-    const overlap = all('SELECT id FROM leads WHERE workspace_id = ? AND id IN (SELECT id FROM leads WHERE workspace_id = ?)', growzenix.id, agencyB.id);
-    expect(overlap.length).toBe(0);
-  });
-
-  it('every tenant table carries workspace_id', () => {
-    const tenantTables = [
-      'leads', 'contacts', 'deals', 'activities', 'tasks', 'audits', 'templates',
-      'outreach_messages', 'meetings', 'proposals', 'clients', 'onboarding_items',
-      'invoices', 'automation_rules', 'automation_runs', 'notifications',
-    ];
-    for (const t of tenantTables) {
-      const cols = all<{ name: string }>(`PRAGMA table_info(${t})`);
-      expect(cols.map((c) => c.name), `${t} must have workspace_id`).toContain('workspace_id');
-    }
-  });
-});
+const hasDb = !!(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
 
 describe('auth & rbac', () => {
   it('hashes and verifies passwords', () => {
@@ -72,20 +36,26 @@ describe('auth & rbac', () => {
 });
 
 describe('lead scoring', () => {
+  const rules: ScoringRule[] = [
+    { id: 'r1', workspace_id: 'w', name: 'Ecommerce', field: 'industry', operator: 'equals', value: 'ecommerce', points: 25, active: true, created_at: '', updated_at: '' },
+    { id: 'r2', workspace_id: 'w', name: 'Has website', field: 'website', operator: 'not_empty', value: '', points: 20, active: true, created_at: '', updated_at: '' },
+    { id: 'r3', workspace_id: 'w', name: 'Budget', field: 'budget_fit', operator: 'equals', value: 'true', points: 20, active: true, created_at: '', updated_at: '' },
+    { id: 'r4', workspace_id: 'w', name: 'DM', field: 'decision_maker_identified', operator: 'equals', value: 'true', points: 20, active: true, created_at: '', updated_at: '' },
+    { id: 'r5', workspace_id: 'w', name: 'Corp', field: 'company_type', operator: 'equals', value: 'corporate_subscriber', points: 15, active: true, created_at: '', updated_at: '' },
+    { id: 'r6', workspace_id: 'w', name: 'Referral', field: 'source', operator: 'equals', value: 'referral', points: 10, active: true, created_at: '', updated_at: '' },
+  ];
+
   it('scores a lead against workspace rules', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
-    const rules = loadScoringRules(ws.id);
-    expect(rules.length).toBeGreaterThan(3);
-    const { score, matched } = computeScore(
+    const { score, breakdown } = computeScore(
       {
-        industry: 'ecommerce', website: 'https://x.co.uk', budget_fit: 1,
-        decision_maker_identified: 1, company_type: 'corporate_subscriber', source: 'referral',
-      },
+        industry: 'ecommerce', website: 'https://x.co.uk', budget_fit: true,
+        decision_maker_identified: true, company_type: 'corporate_subscriber', source: 'referral',
+      } as never,
       rules,
     );
-    expect(matched.length).toBeGreaterThanOrEqual(5);
-    expect(score).toBe(100);
-    const cold = computeScore({ industry: 'other', website: null, source: 'ads' }, rules);
+    expect(breakdown.length).toBeGreaterThanOrEqual(5);
+    expect(score).toBe(110);
+    const cold = computeScore({ industry: 'other', website: null, source: 'ads' } as never, rules);
     expect(cold.score).toBe(0);
   });
 });
@@ -96,23 +66,21 @@ describe('csv import pipeline', () => {
     expect(rows).toEqual([['a', 'b'], ['x,1', 'he said "hi"']]);
   });
 
-  it('auto-maps headers, validates rows and detects duplicates', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
+  it('auto-maps headers, validates rows and detects duplicates', async () => {
     const text = [
       'Company,Website,Email,Contact name,Industry',
       'Acme Ltd,https://acme.co.uk,john@acme.co.uk,John Doe,saas',
       'Bad Row,,not-an-email,,',                                  // invalid email
-      'BrightRetail copy,https://brightretail.co.uk,,Someone,',   // duplicate domain (seeded)
+      'BrightRetail copy,https://brightretail.co.uk,,Someone,',   // duplicate domain
       'Valid GmbH,https://valid.de,ceo@valid.de,Maria,ecommerce',
     ].join('\n');
     const rows = parseCsv(text);
     const mapping = autoMapColumns(rows[0]);
     expect(mapping[0]).toBe('company_name');
     expect(mapping[2]).toBe('business_email');
-    const built = buildRows(rows.slice(1), mapping, {
-      isDuplicate(domain, email) {
-        if (domain && get('SELECT id FROM leads WHERE workspace_id = ? AND domain = ?', ws.id, domain)) return 'existing lead (domain)';
-        if (email && get('SELECT id FROM contacts WHERE workspace_id = ? AND LOWER(business_email) = ?', ws.id, email)) return 'existing contact (email)';
+    const built = await buildRows(rows.slice(1), mapping, {
+      isDuplicate(domain) {
+        if (domain === 'brightretail.co.uk') return 'existing lead (domain)';
         return null;
       },
     });
@@ -136,75 +104,68 @@ describe('automation engine', () => {
     const rule: AutomationRule = {
       id: 'r', workspace_id: 'w', name: 't', trigger: 'lead_status_changed',
       conditions_json: JSON.stringify([{ field: 'status', operator: 'equals', value: 'qualified' }]),
-      actions_json: '[]', delay_seconds: 0, active: 1,
+      actions_json: '[]', delay_seconds: 0, active: true,
     };
     expect(conditionsMet(rule, { status: 'qualified' })).toBe(true);
     expect(conditionsMet(rule, { status: 'new' })).toBe(false);
   });
 
-  it('is idempotent: duplicate events do not create duplicate jobs', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
-    const lead = get<{ id: string; company_name: string; owner_id: string; website: string; industry: string }>(
-      "SELECT * FROM leads WHERE workspace_id = ? AND status = 'qualified' LIMIT 1", ws.id)!;
-    const before = get<{ n: number }>('SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ?', ws.id)!;
-    const ctx = {
-      workspace_id: ws.id, record_id: lead.id, lead_id: lead.id, owner_id: lead.owner_id,
-      company_name: lead.company_name, website: lead.website, industry: lead.industry,
-      source: 'manual', status: 'qualified',
+  it('supports contains / not_empty / days_passed operators', () => {
+    const rule: AutomationRule = {
+      id: 'r', workspace_id: 'w', name: 't', trigger: 'lead_status_changed',
+      conditions_json: JSON.stringify([
+        { field: 'source', operator: 'contains', value: 'web' },
+        { field: 'company_name', operator: 'not_empty', value: '' },
+      ]),
+      actions_json: '[]', delay_seconds: 0, active: true,
     };
-    fireEvent('lead_status_changed', ctx);
-    fireEvent('lead_status_changed', ctx); // duplicate delivery
-    const after = get<{ n: number }>('SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ?', ws.id)!;
-    // "Lead qualified -> create AI audit task" rule creates exactly one task despite two events.
-    expect(after.n - before.n).toBe(1);
-    const runs = all<{ status: string }>('SELECT * FROM automation_runs WHERE workspace_id = ? AND rule_id IN (SELECT id FROM automation_rules WHERE workspace_id = ? AND trigger = ?)', ws.id, ws.id, 'lead_status_changed');
-    expect(runs.length).toBe(1);
-    expect(runs[0].status).toBe('success');
-  });
-
-  it('does not leak automation actions across workspaces', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'agency-b'")!;
-    const before = get<{ n: number }>('SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ?', ws.id)!;
-    fireEvent('lead_created', { workspace_id: ws.id, record_id: 'x', lead_id: 'x', source: 'website_form', company_name: 'X' });
-    const after = get<{ n: number }>('SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ?', ws.id)!;
-    // Agency B has no rules seeded -> no tasks created there.
-    expect(after.n).toBe(before.n);
-  });
-
-  it('sweep marks overdue invoices and respects idempotency', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
-    sweepDue(ws.id);
-    const overdue = all('SELECT id FROM invoices WHERE workspace_id = ? AND status = ?', ws.id, 'overdue');
-    expect(overdue.length).toBeGreaterThanOrEqual(1);
-    const runsBefore = get<{ n: number }>("SELECT COUNT(*) AS n FROM automation_runs WHERE workspace_id = ? AND record_type = 'invoice_due'", ws.id)!;
-    sweepDue(ws.id); // second sweep must not duplicate work
-    const runsAfter = get<{ n: number }>("SELECT COUNT(*) AS n FROM automation_runs WHERE workspace_id = ? AND record_type = 'invoice_due'", ws.id)!;
-    expect(runsAfter.n).toBe(runsBefore.n);
+    expect(conditionsMet(rule, { source: 'website_form', company_name: 'X' })).toBe(true);
+    expect(conditionsMet(rule, { source: 'ads', company_name: 'X' })).toBe(false);
   });
 });
 
-describe('finance maths', () => {
-  it('MRR only counts recurring retainers; revenue splits by currency', () => {
-    const ws = get<{ id: string }>("SELECT id FROM workspaces WHERE slug = 'growzenix'")!;
-    const mrr = get<{ v: number }>(
-      `SELECT COALESCE(SUM(retainer_amount), 0) AS v FROM clients
-       WHERE workspace_id = ? AND status = 'active' AND billing_cycle IN ('monthly','quarterly','yearly')`, ws.id)!;
-    // Only The Coffee Foundry (1200/mo) qualifies; Oakwood (one-time) must be excluded.
-    expect(mrr.v).toBe(1200);
-    const paid = all<{ currency: string; total: number }>(
-      "SELECT currency, SUM(amount) AS total FROM invoices WHERE workspace_id = ? AND status = 'paid' GROUP BY currency", ws.id);
-    expect(paid.length).toBeGreaterThan(0);
-    expect(paid[0].currency).toBe('GBP');
-  });
-});
+describe.skipIf(!hasDb)('database-backed behaviour (requires SUPABASE_URL + SUPABASE_SECRET_KEY)', () => {
+  it('seeds demo data and keeps tenants isolated at query level', async () => {
+    const { seedIfEmpty } = await import('@/lib/seed');
+    const { supabase } = await import('@/lib/supabase');
+    await seedIfEmpty();
+    const sb = supabase();
 
-describe('database integrity', () => {
-  it('uses WAL mode and has expected tables', () => {
-    const mode = get<{ journal_mode: string }>('PRAGMA journal_mode')!;
-    expect(mode.journal_mode.toLowerCase()).toBe('wal');
-    const tables = all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'");
-    for (const t of ['workspaces', 'users', 'memberships', 'leads', 'deals', 'invoices', 'audit_logs', 'automation_runs']) {
-      expect(tables.map((x) => x.name)).toContain(t);
-    }
+    const { data: ws } = await sb.from('workspaces').select('id, agency_name, slug');
+    expect((ws ?? []).length).toBeGreaterThanOrEqual(2);
+    const gz = (ws ?? []).find((w) => w.slug === 'growzenix')!;
+    const b = (ws ?? []).find((w) => w.slug === 'agency-b')!;
+
+    const { data: gzLeads } = await sb.from('leads').select('id').eq('workspace_id', gz.id);
+    const { data: bLeads } = await sb.from('leads').select('id').eq('workspace_id', b.id);
+    expect((gzLeads ?? []).length).toBeGreaterThan(5);
+    expect((bLeads ?? []).length).toBeGreaterThanOrEqual(1);
+
+    // Cross-tenant overlap via the data layer must be empty.
+    const { listLeads } = await import('@/lib/data');
+    const onlyA = await listLeads(gz.id, { perPage: 500 });
+    expect(onlyA.leads.every((l) => l.workspace_id === gz.id)).toBe(true);
+  });
+
+  it('automation idempotency: duplicate events create exactly one job', async () => {
+    const { seedIfEmpty } = await import('@/lib/seed');
+    const { supabase } = await import('@/lib/supabase');
+    const { fireEvent } = await import('@/lib/automation');
+    await seedIfEmpty();
+    const sb = supabase();
+    const { data: ws } = await sb.from('workspaces').select('id').eq('slug', 'growzenix');
+    const wsId = ws![0].id as string;
+    const { data: lead } = await sb.from('leads').select('id, company_name, owner_id, website, industry, source, status')
+      .eq('workspace_id', wsId).eq('status', 'qualified').limit(1);
+    const l = lead![0];
+    const ctx = { workspace_id: wsId, record_id: l.id, lead_id: l.id, owner_id: l.owner_id, company_name: l.company_name, website: l.website, industry: l.industry, source: l.source, status: l.status };
+
+    await fireEvent('lead_status_changed', ctx);
+    await fireEvent('lead_status_changed', ctx); // duplicate delivery
+
+    const { data: runs } = await sb.from('automation_runs').select('status')
+      .eq('workspace_id', wsId).eq('record_id', l.id).eq('record_type', 'lead_status_changed');
+    expect((runs ?? []).length).toBe(1);
+    expect(runs![0].status).toBe('success');
   });
 });

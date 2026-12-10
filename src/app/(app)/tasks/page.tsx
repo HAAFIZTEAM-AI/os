@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listActiveMembers, listLeadsLite, listTasks } from '@/lib/data';
 import type { Task } from '@/lib/types';
 import { fmtDate, relDays } from '@/lib/format';
 import { Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
@@ -14,10 +14,7 @@ export default async function TasksPage() {
   const ws = ctx.workspace;
   const today = new Date().toISOString().slice(0, 10);
 
-  const rows = all<Task & { company_name: string | null; assignee_name: string | null }>(
-    `SELECT t.*, l.company_name, u.name AS assignee_name FROM tasks t
-     LEFT JOIN leads l ON l.id = t.lead_id LEFT JOIN users u ON u.id = t.assigned_to
-     WHERE t.workspace_id = ? ORDER BY t.status = 'done', t.due_at`, ws.id);
+  const rows = await listTasks(ws.id);
 
   const overdue = rows.filter((t) => t.status === 'open' && t.due_at && t.due_at.slice(0, 10) < today);
   const dueToday = rows.filter((t) => t.status === 'open' && t.due_at?.slice(0, 10) === today);
@@ -26,11 +23,8 @@ export default async function TasksPage() {
 
   type TaskRow = Task & { company_name: string | null; assignee_name: string | null };
 
-  const users = all<{ id: string; name: string }>(
-    `SELECT u.id, u.name FROM users u JOIN memberships m ON m.user_id = u.id
-     WHERE m.workspace_id = ? AND m.status = 'active'`, ws.id);
-  const leads = all<{ id: string; company_name: string }>(
-    'SELECT id, company_name FROM leads WHERE workspace_id = ? AND archived = 0 ORDER BY company_name', ws.id);
+  const users = await listActiveMembers(ws.id);
+  const leads = await listLeadsLite(ws.id);
 
   function TaskList({ items, title }: { items: TaskRow[]; title: string }) {
     return (

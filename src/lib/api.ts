@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionContext, SESSION_COOKIE, sha256, type SessionContext } from './auth';
 import { can, type Permission } from './rbac';
-import { insert, newId, nowIso } from './db';
+import { createAuditLog, createNotification } from './data';
 
 /** Small helpers shared by all API route handlers. */
 
@@ -42,20 +42,20 @@ export function requireSuperAdmin(ctx: SessionContext): void {
 }
 
 /** Write an audit log entry (compliance trail). */
-export function auditLog(
+export async function auditLog(
   workspaceId: string | null, userId: string | null, action: string,
   entity: string, entityId: string | null, detail: Record<string, unknown> = {},
-): void {
-  insert('audit_logs', {
-    id: newId('log'), workspace_id: workspaceId, user_id: userId,
-    action, entity, entity_id: entityId, detail_json: JSON.stringify(detail), timestamp: nowIso(),
+): Promise<void> {
+  await createAuditLog(workspaceId, {
+    user_id: userId,
+    action, entity, entity_id: entityId, detail_json: JSON.stringify(detail),
   });
 }
 
-export function notify(workspaceId: string, userId: string, message: string, link?: string): void {
-  insert('notifications', {
-    id: newId('ntf'), workspace_id: workspaceId, user_id: userId,
-    message, link: link ?? null, read: 0, created_at: nowIso(),
+export async function notify(workspaceId: string, userId: string, message: string, link?: string): Promise<void> {
+  await createNotification(workspaceId, {
+    user_id: userId,
+    message, link: link ?? null, read: false,
   });
 }
 

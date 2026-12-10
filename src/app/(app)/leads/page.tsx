@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all, get } from '@/lib/db';
+import { listActiveMembers, listLeadIndustries, listLeads } from '@/lib/data';
 import { fmtDate, pretty } from '@/lib/format';
 import { Badge, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { LeadTableActions } from '@/components/client/lead-actions';
@@ -18,40 +18,16 @@ export default async function LeadsPage({ searchParams }: {
   const ws = ctx.workspace;
   const sp = await searchParams;
 
-  const where: string[] = ['l.workspace_id = ?', 'l.archived = 0'];
-  const params: unknown[] = [ws.id];
-  if (sp.q) {
-    where.push('(l.company_name LIKE ? OR l.website LIKE ? OR l.notes LIKE ? OR EXISTS (SELECT 1 FROM contacts c WHERE c.lead_id = l.id AND (c.name LIKE ? OR c.business_email LIKE ?)))');
-    const q = `%${sp.q}%`;
-    params.push(q, q, q, q, q);
-  }
-  if (sp.status) { where.push('l.status = ?'); params.push(sp.status); }
-  if (sp.industry) { where.push('l.industry = ?'); params.push(sp.industry); }
-  if (sp.owner) { where.push('l.owner_id = ?'); params.push(sp.owner); }
-  if (sp.source) { where.push('l.source = ?'); params.push(sp.source); }
-  if (sp.country) { where.push('l.country = ?'); params.push(sp.country); }
-  if (sp.mine === '1') { where.push('l.owner_id = ?'); params.push(ctx.user.id); }
-
-  const whereSql = where.join(' AND ');
-  const total = get<{ n: number }>(`SELECT COUNT(*) AS n FROM leads l WHERE ${whereSql}`, ...params)?.n ?? 0;
+  const filters = {
+    q: sp.q, status: sp.status, industry: sp.industry, source: sp.source, country: sp.country,
+    owner: sp.mine === '1' ? ctx.user.id : sp.owner,
+  };
+  const page = Math.max(1, Number(sp.page || 1));
+  const { leads, total } = await listLeads(ws.id, { ...filters, page, perPage: PAGE_SIZE });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(Math.max(1, Number(sp.page || 1)), pages);
 
-  const leads = all<{
-    id: string; company_name: string; website: string | null; industry: string | null; country: string | null;
-    status: string; source: string; score: number; owner_name: string | null; owner_id: string | null;
-    created_at: string; tags: string;
-  }>(
-    `SELECT l.*, u.name AS owner_name FROM leads l LEFT JOIN users u ON u.id = l.owner_id
-     WHERE ${whereSql} ORDER BY l.updated_at DESC LIMIT ? OFFSET ?`,
-    ...params, PAGE_SIZE, (page - 1) * PAGE_SIZE,
-  );
-
-  const owners = all<{ id: string; name: string }>(
-    `SELECT u.id, u.name FROM users u JOIN memberships m ON m.user_id = u.id
-     WHERE m.workspace_id = ? AND m.status = 'active'`, ws.id);
-  const industries = all<{ industry: string }>(
-    'SELECT DISTINCT industry FROM leads WHERE workspace_id = ? AND industry IS NOT NULL ORDER BY industry', ws.id);
+  const owners = await listActiveMembers(ws.id);
+  const industries = (await listLeadIndustries(ws.id)).map((industry) => ({ industry }));
 
   const baseQ = (over: Record<string, string | undefined>) => {
     const qs = new URLSearchParams();

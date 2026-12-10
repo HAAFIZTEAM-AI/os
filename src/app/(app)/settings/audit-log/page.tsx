@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listAuditLogs } from '@/lib/data';
 import { fmtDateTime, pretty } from '@/lib/format';
 import { Badge, Card, PageHeader } from '@/components/ui';
 
@@ -11,13 +11,11 @@ export default async function AuditLogPage() {
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const logs = all<{
-    id: string; action: string; entity: string; entity_id: string | null;
-    detail_json: string; timestamp: string; user_name: string | null;
-  }>(
-    `SELECT a.*, u.name AS user_name FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id
-     WHERE a.workspace_id = ? OR (a.workspace_id IS NULL AND ? = 'super_admin')
-     ORDER BY a.timestamp DESC LIMIT 200`, ws.id, ctx.role);
+  const logs = (await listAuditLogs(ws.id, ctx.role === 'super_admin')).map((l) => ({
+    id: l.id, action: l.action, entity: l.entity, entity_id: l.entity_id,
+    detail_json: typeof l.detail_json === 'string' ? l.detail_json : JSON.stringify(l.detail_json),
+    timestamp: l.timestamp, user_name: l.user_name,
+  }));
 
   return (
     <div>

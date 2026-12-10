@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listAllWorkspaces } from '@/lib/data';
 import { fmtDate, pretty } from '@/lib/format';
 import { Card, PageHeader, StatusBadge } from '@/components/ui';
 import { PatchSelect, QuickForm } from '@/components/client/crud';
@@ -12,13 +12,7 @@ export default async function AdminWorkspacesPage() {
   if (!ctx) redirect('/login');
   if (ctx.role !== 'super_admin') redirect('/dashboard');
 
-  const workspaces = all<{
-    id: string; agency_name: string; slug: string; plan: string; status: string;
-    timezone: string; created_at: string; member_count: number; lead_count: number;
-  }>(
-    `SELECT w.*, (SELECT COUNT(*) FROM memberships m WHERE m.workspace_id = w.id) AS member_count,
-            (SELECT COUNT(*) FROM leads l WHERE l.workspace_id = w.id) AS lead_count
-     FROM workspaces w ORDER BY w.created_at`);
+  const workspaces = await listAllWorkspaces();
 
   return (
     <div>

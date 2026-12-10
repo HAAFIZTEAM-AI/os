@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listDeals, listDealStages } from '@/lib/data';
 import { dashboardStats } from '@/lib/stats';
 import { moneySplit } from '@/lib/format';
 import { PageHeader, StatCard } from '@/components/ui';
@@ -13,16 +13,14 @@ export default async function PipelinePage() {
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const stages = all<{ name: string; kind: string }>(
-    'SELECT name, kind FROM deal_stages WHERE workspace_id = ? ORDER BY position', ws.id);
-  const deals = all<{
-    id: string; title: string; company_name: string; amount: number; currency: string;
-    stage: string; probability: number; expected_close_date: string | null; owner_name: string | null;
-  }>(
-    `SELECT d.*, l.company_name, u.name AS owner_name FROM deals d
-     JOIN leads l ON l.id = d.lead_id LEFT JOIN users u ON u.id = d.owner_id
-     WHERE d.workspace_id = ? ORDER BY d.amount DESC`, ws.id);
-  const s = dashboardStats(ws.id);
+  const stages = (await listDealStages(ws.id)).map((st) => ({ name: st.name, kind: st.kind }));
+  const deals = (await listDeals(ws.id))
+    .map((d) => ({
+      id: d.id, title: d.title, company_name: d.company_name ?? '', amount: d.amount, currency: d.currency,
+      stage: d.stage, probability: d.probability, expected_close_date: d.expected_close_date, owner_name: d.owner_name,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+  const s = await dashboardStats(ws.id);
 
   return (
     <div>

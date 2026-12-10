@@ -82,16 +82,16 @@ export function normalizeDomain(website: string | null | undefined): string | nu
 }
 
 export interface DuplicateChecker {
-  isDuplicate(domain: string | null, email: string | null): string | null;
+  isDuplicate(domain: string | null, email: string | null): string | null | Promise<string | null>;
 }
 
-export function buildRows(
+export async function buildRows(
   data: string[][],
   colMap: Record<number, ImportField | null>,
   checker: DuplicateChecker,
-): { rows: ParsedRow[]; valid: number; invalid: number; duplicates: number } {
+): Promise<{ rows: ParsedRow[]; valid: number; invalid: number; duplicates: number }> {
   const rows: ParsedRow[] = [];
-  data.forEach((cells, i) => {
+  for (const [i, cells] of data.entries()) {
     const values: Partial<Record<ImportField, string>> = {};
     cells.forEach((cell, ci) => {
       const f = colMap[ci];
@@ -105,11 +105,11 @@ export function buildRows(
     if (values.website && !normalizeDomain(values.website)) errors.push('Invalid website');
     const row: ParsedRow = { index: i + 1, values, errors };
     if (errors.length === 0) {
-      const dup = checker.isDuplicate(normalizeDomain(values.website), values.business_email?.toLowerCase() ?? null);
+      const dup = await checker.isDuplicate(normalizeDomain(values.website), values.business_email?.toLowerCase() ?? null);
       if (dup) row.duplicateOf = dup;
     }
     rows.push(row);
-  });
+  }
   return {
     rows,
     valid: rows.filter((r) => r.errors.length === 0 && !r.duplicateOf).length,

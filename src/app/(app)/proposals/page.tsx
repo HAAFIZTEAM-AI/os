@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listDealsLite, listProposals } from '@/lib/data';
 import { fmtDate, money } from '@/lib/format';
 import { Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { DeleteButton, PatchSelect, QuickForm } from '@/components/client/crud';
@@ -12,16 +12,8 @@ export default async function ProposalsPage() {
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const proposals = all<{
-    id: string; version: number; amount: number; currency: string; status: string;
-    file_url: string | null; sent_at: string | null; valid_until: string | null;
-    deal_title: string; company_name: string | null;
-  }>(
-    `SELECT p.*, d.title AS deal_title, l.company_name FROM proposals p
-     JOIN deals d ON d.id = p.deal_id LEFT JOIN leads l ON l.id = p.lead_id
-     WHERE p.workspace_id = ? ORDER BY p.created_at DESC`, ws.id);
-  const deals = all<{ id: string; title: string; amount: number; currency: string }>(
-    'SELECT id, title, amount, currency FROM deals WHERE workspace_id = ? ORDER BY created_at DESC', ws.id);
+  const proposals = await listProposals(ws.id);
+  const deals = await listDealsLite(ws.id);
 
   return (
     <div>
