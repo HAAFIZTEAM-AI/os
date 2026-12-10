@@ -111,12 +111,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: tenant-guard — runtime tenant-isolation proofs
-        run: npx -y tenant-guard@0.47.0 all
+        run: npx -y tenant-guard@0.47.0 all 2>&1 | tee /tmp/tenant-guard.log
         env:
           TENANT_GUARD_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
       - name: pgTAP RLS suite (supabase/tests/rls_test.sql)
-        run: supabase test db
+        run: supabase test db 2>&1 | tee /tmp/pgtap.log
 
       - name: Export local stack credentials for tests
         run: |
@@ -125,4 +125,35 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$(grep -oP 'SERVICE_ROLE_KEY=\K.*' /tmp/supabase.env | tr -d '\"' | head -1)" >> "$GITHUB_ENV"
 
       - name: Unit tests (npm test)
-        run: npm test
+        run: npm test 2>&1 | tee /tmp/npmtest.log
+
+      - name: Post CI diagnostics comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          PR_NUMBER=$(gh pr list --repo "${{ github.repository }}" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -z "${PR_NUMBER}" ]; then PR_NUMBER=$(gh pr view --json number --jq '.number' 2>/dev/null || true); fi
+          if [ -z "${PR_NUMBER}" ]; then echo "no PR found"; exit 0; fi
+          {
+            echo "### CI diagnostics (run ${{ github.run_id }})"
+            echo '#### tenant-guard runtime'
+            echo '```'
+            tail -c 2500 /tmp/tenant-guard.log 2>/dev/null || echo "(no output)"
+            echo '```'
+            echo '#### pgTAP'
+            echo '```'
+            tail -c 2500 /tmp/pgtap.log 2>/dev/null || echo "(no output)"
+            echo '```'
+            echo '#### npm test'
+            echo '```'
+            tail -c 2500 /tmp/npmtest.log 2>/dev/null || echo "(no output)"
+            echo '```'
+          } > /tmp/ci-diag.md
+          CID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" --jq '.[] | select(.body | startswith("### CI diagnostics")) | .id' | head -1 || true)
+          if [ -n "$CID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$CID" -f body="$(cat /tmp/ci-diag.md)" >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body-file /tmp/ci-diag.md >/dev/null
+          fi
