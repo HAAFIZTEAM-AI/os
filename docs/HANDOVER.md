@@ -1,92 +1,98 @@
-# Growzenix SalesOS — Handover Document
+# HANDOVER — Growzenix SalesOS
 
-## 1. Deliverables checklist (Brief §17)
+**Brief:** `Growzenix_SalesOS_Developer_Brief_English/_Roman_Urdu.pdf` (pages 4–32).
+**Stack:** Next.js 16.5.1 (App Router, RSC, API routes) · Supabase Postgres (RLS, pgTAP) · Tailwind CSS 3 · Vitest 5.
 
-- [x] Source code repository (this repo — single Next.js app, TypeScript, Tailwind)
-- [x] Environment variable list — see `docs/SETUP.md` §5 (share secrets securely, never via code)
-- [x] Setup instructions — `docs/SETUP.md`
-- [x] Basic user guide — `docs/USER_GUIDE.md`
-- [x] Database schema (SQLite MVP runtime + production PostgreSQL/Supabase with RLS)
-- [x] Automated tests for the security-critical logic (`tests/core.test.ts`, 15 tests)
-- [ ] Deployment access & database ownership — to be handed over at launch (Section 6)
+---
 
-## 2. Architecture summary
+## 1. What was built
 
-| Layer | MVP choice | Production target |
-|---|---|---|
-| Frontend | Next.js 14 App Router + React 18 + Tailwind (brand #03152C / #2563EB) | same, deploy on Vercel |
-| Backend | Next.js route handlers via one central router (`src/lib/router.ts`) with per-route RBAC | same |
-| Database | SQLite (`node:sqlite`) — file `data/salesos.db`, WAL mode | PostgreSQL (Supabase) — `supabase/schema.sql` |
-| Auth | Email/password, scrypt-hashed, server-side sessions (SHA-256 token hashes), rate-limited login | same or Supabase Auth |
-| AI | Provider abstraction (`src/lib/ai/`): OpenAI when `OPENAI_API_KEY` set, otherwise compliant local draft generator | same |
-| Automation | Rules engine with triggers/conditions/actions, idempotency keys, capped retries, execution logs | + visual builder (Phase 2) |
-| Email | Manual send + sent-log; approval required by default | SMTP/API provider abstraction (Phase 2) |
+### MVP (all 21 pages, one repo)
 
-### Key security properties (tested in `tests/core.test.ts`)
+Auth + multi-tenant workspaces (two agencies + platform admin), dashboard,
+leads (CRUD/filters/CSV import-export), lead detail (profile, activity
+timeline, deals, tasks, AI website audit, outreach drafts, meetings),
+pipeline kanban, contacts, tasks, meetings, outreach + templates, proposals,
+clients + onboarding, invoices + billing (Stripe **links stubbed**, no real
+Stripe integration), automation rules, scoring rules, AI settings, users &
+roles, workspaces admin, audit log, reports.
 
-- **Tenant isolation**: every tenant table carries `workspace_id`; every query is scoped;
-  Postgres RLS policies provided in `supabase/schema.sql`. Agency B cannot see Agency A data.
-- **RBAC matrix**: analyst read-only; executive works records; manager manages
-  templates/automations/finance; owner manages users/settings; platform admin is separate and audited.
-- **Passwords**: scrypt + per-user salt; never stored or logged in plain text.
-- **Sessions**: opaque cookie tokens; only SHA-256 hashes stored in DB; revocable.
-- **Login rate limit**: 5 failed attempts per email+IP per 15 minutes.
-- **Audit trail**: logins, record changes, exports, sends, DNC changes, role changes, admin actions.
-- **AI guardrails**: no fabricated metrics; source labels on findings; human approval required.
-- **Outreach suppression**: do-not-contact is enforced before any send; blocked sends are logged.
-- **Secrets**: API keys live only in server-side env vars.
+### Security foundation (this phase)
 
-## 3. Acceptance-criteria mapping (Brief §17 milestones)
+See `docs/evidence/rls-live-tests.md`, `docs/evidence/security-definer-audit.md`
+and the PR description for raw outputs. Summary:
 
-| Milestone | Delivered |
-|---|---|
-| M1 Foundation | Login, forgot/reset password, workspaces, roles, navigation, tenant isolation test ✓ |
-| M2 CRM | Lead/contact/deal CRUD, CSV import (mapping, invalid rows, duplicates), search/filters, pipeline with stage history ✓ |
-| M3 AI | URL-based audit draft, factual outputs with source labels/limitations, human approval flow ✓ |
-| M4 Automation | 8 tested workflows incl. task/reminder creation, retry & error logs, pause/resume ✓ |
-| M5 Launch | Dashboard, finance tracking (GBP/USD split, MRR, outstanding), responsive UI, docs, tests ✓ |
+- **DB:** SQLite removed; Supabase Postgres only. Schema in
+  `supabase/schema.sql` (25 tables), applied via
+  `supabase/migrations/` to project `nkltljfgsqiydpjaketg`.
+- **RLS:** enabled on all 25 tables with tenant policies; tests A–G pass live
+  (cross-tenant read/update/delete invisible, forged-ID insert errors 42501,
+  anon sees nothing); pgTAP suite 11/11.
+- **Function hardening:** `fn_user_org_ids` uses `(select auth.uid())` and
+  `SET search_path=''`; zero SECURITY DEFINER functions; grants revoked from
+  PUBLIC for anon/authenticated/service_role (EXECUTE only where needed).
+- **App:** every query scoped by `workspace_id` from the verified session
+  (`src/lib/data.ts`); server actions reject forged ids; CSRF (Origin:null →
+  403), SSRF-safe fetch, security headers, XSS-safe rendering, MFA (TOTP) for
+  super_admin/owner, login rate limit (5/15min → 429), log redaction,
+  append-only audit log (DB trigger), tenant-scoped storage paths, AI output
+  draft-only.
+- **CI:** `.github/workflows/security-gate.yml` blocks merges: npm ci →
+  npm audit (moderate) → rls-doctor (offline + live) → tenant-guard (static +
+  live proofs) → `supabase test db` → npm test. `scripts/e2e-supabase.sh`
+  smoke-tests the running app (CSRF/headers/rate limit).
 
-## 4. Testing status
+## 2. Removed / changed vs earlier plan
 
-- `npm test` — 15 automated tests: multi-tenant data model, RBAC matrix, password hashing,
-  lead scoring, CSV pipeline, automation conditions + idempotency + workspace scoping,
-  invoice sweeps, MRR maths, DB integrity.
-- Manual QA checklist (Brief §19) — performed against the running app:
-  - Agency A user cannot see Agency B data ✓ (verified via API + UI)
-  - Role permissions enforced ✓ (analyst write → 403)
-  - CSV import handles duplicates/invalid rows safely ✓
-  - Lead CRUD + pipeline movement work ✓
-  - AI audit contains no fabricated metrics ✓ (generator design + prompt rules)
-  - Automation does not duplicate jobs ✓ (idempotency tests)
-  - Do-not-contact blocks sends ✓ (verified via API)
-  - Timezone handled via workspace setting (Europe/London / Asia/Karachi demo) ✓
-  - Secrets not in code ✓
+- **SQLite (`src/lib/db.ts`, `data/*.db`) — REMOVED.** All reads/writes go
+  through `src/lib/supabase.ts` (service-role, server-only).
+- Supabase Auth is **not** used for login; the app keeps its own session
+  table (`sessions`) and bcrypt passwords. RLS keys are injected in tests
+  via `set local request.jwt.claim.*`. This is documented and tested.
+- Stripe payments remain **stubbed** (per the MVP scope decision).
+- Kanban drag-and-drop (Playwright, dnd-kit) is **in_progress** — the board
+  renders columns/cards; drag persistence not yet implemented.
 
-## 5. Backup & restore (MVP)
+## 3. Manual steps (new deployment)
 
-- The SQLite file `data/salesos.db` is the whole database. Daily backup =
-  copy the file (plus `-wal`/`-shm` if present) or `sqlite3 data/salesos.db ".backup backup.db"`.
-- Restore = replace the file and restart the app.
-- **Production (Supabase/Postgres)**: use Supabase daily backups + point-in-time recovery;
-  test a restore before launch and document the date.
+1. Create a Supabase project (or reuse one), keep credentials in
+   `.env.local` (`SUPABASE_URL`, `SUPABASE_SECRET_KEY` = service_role key).
+   Never commit them.
+2. Apply migrations: `supabase/migrations/*.sql` in order (or
+   `supabase db reset` from the repo), or point CI at a project where the
+   schema is already applied.
+3. Seed demo data: `npm run dev` seeds automatically when the DB is empty
+   (`src/lib/seed.ts`), or run the seed script manually.
+4. Set `SESSION_SECRET`, `COOKIE_SECURE=true` in production, and
+   `APP_URL` for the e2e script.
+5. For MFA: owners/super-admins are prompted at first login with an
+   authenticator secret (`otpauth://` URL). `MFA_ENFORCE=false` disables
+   enforcement if needed.
 
-## 6. Launch checklist (before real data / real outreach)
+## 4. Demo logins (password `Demo1234!`)
 
-- [ ] Change all seeded passwords; disable demo users.
-- [ ] Deploy Postgres (`supabase/schema.sql`), verify RLS with two test tenants.
-- [ ] HTTPS only; set `COOKIE_SECURE=true`.
-- [ ] Configure the email provider; keep approval mode = human.
-- [ ] Security review + tenant-isolation test on the deployed environment.
-- [ ] Privacy policy, terms, data-processing terms (UK GDPR), retention/deletion policy.
-- [ ] Subscription billing (Phase 2 — Starter/Growth/Agency plans).
-- [ ] Workspace data export & account deletion process tested.
+`owner@agencya.com`, `manager@agencya.com`, `james@agencya.com`,
+`sara@agencya.com`, `analyst@agencya.com`, `owner@agencyb.com`,
+`admin@platform.com`.
 
-## 7. Workspace data export & account deletion
+## 5. Tests & evidence
 
-- **Export**: Leads → Export CSV (permitted fields). Full workspace export: run
-  `sqlite3 data/salesos.db ".dump"` filtered by `workspace_id`, or the SQL queries in
-  `src/lib/schema.sql` (a full JSON export endpoint can be added in Phase 2).
-- **Deletion**: deleting a lead hard-deletes its contacts, activities, tasks, audits,
-  outreach, meetings, proposals and deals (see `src/lib/handlers/leads.ts`). Workspace
-  deletion is a platform-admin operation: remove the workspace row (cascades in Postgres)
-  and log it. Define your retention period before launch.
+- `npm test` — 44 passing (security, MFA/RFC-6238 TOTP, AI draft, storage,
+  core logic) + 2 skipped (live-DB suite, needs `SUPABASE_URL` +
+  `SUPABASE_SECRET_KEY`).
+- `supabase test db` — pgTAP `supabase/tests/rls_test.sql` (11 tests).
+- Live evidence (raw): `docs/evidence/rls-live-tests.md`,
+  `docs/evidence/security-definer-audit.md`, PR description.
+- `scripts/verify-deps.sh` — pinned deps verified on npm, `npm audit` clean
+  (0 vulnerabilities).
+- `scripts/e2e-supabase.sh` — smoke against a running app + DB.
+
+## 6. Known gaps (be honest)
+
+- **App↔DB end-to-end** is exercised in CI (`supabase start` + e2e script),
+  not in this sandbox (no egress to the live DB). Feature list marks these
+  `code-complete-pending-live-e2e` — do NOT flip to `done` until the e2e
+  script passes against a real deployment.
+- `schema.sql` is the reviewed artifact; migrations are the applied source of
+  truth. Keep them in sync when editing.
+- Kanban drag-and-drop is `in_progress`.

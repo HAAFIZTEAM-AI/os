@@ -1,20 +1,17 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listWorkspaceUsers } from '@/lib/data';
 import { fmtDate, pretty } from '@/lib/format';
 import { Badge, Card, PageHeader, StatusBadge } from '@/components/ui';
 import { PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function UsersSettingsPage() {
-  const ctx = getSessionContext();
+export default async function UsersSettingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const users = all<{ id: string; name: string; email: string; role: string; status: string; joined_at: string }>(
-    `SELECT u.id, u.name, u.email, m.role, m.status, m.created_at AS joined_at
-     FROM users u JOIN memberships m ON m.user_id = u.id
-     WHERE m.workspace_id = ? ORDER BY m.created_at`, ws.id);
+  const users = await listWorkspaceUsers(ws.id);
 
   return (
     <div>

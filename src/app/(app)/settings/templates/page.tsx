@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listTemplates } from '@/lib/data';
 import { pretty } from '@/lib/format';
 import { Card, PageHeader } from '@/components/ui';
 import { QuickForm } from '@/components/client/crud';
@@ -8,12 +8,11 @@ import { TemplateEditor } from '@/components/client/template-editor';
 
 export const dynamic = 'force-dynamic';
 
-export default function TemplatesPage() {
-  const ctx = getSessionContext();
+export default async function TemplatesPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const templates = all<{ id: string; name: string; category: string; channel: string; subject: string; body: string }>(
-    'SELECT * FROM templates WHERE workspace_id = ? ORDER BY category, name', ws.id);
+  const templates = await listTemplates(ws.id);
 
   const byCategory = new Map<string, typeof templates>();
   for (const t of templates) {

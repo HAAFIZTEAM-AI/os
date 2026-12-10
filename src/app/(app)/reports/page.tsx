@@ -7,17 +7,17 @@ import { dashboardStats } from '@/lib/stats';
 
 export const dynamic = 'force-dynamic';
 
-export default function ReportsPage() {
-  const ctx = getSessionContext();
+export default async function ReportsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const sources = sourcePerformance(ws.id);
-  const team = teamPerformance(ws.id);
-  const funnel = funnelCounts(ws.id);
-  const revenue = revenueByMonth(ws.id, 6);
-  const activities = activityCounts(ws.id);
-  const s = dashboardStats(ws.id);
+  const sources = await sourcePerformance(ws.id);
+  const team = await teamPerformance(ws.id);
+  const funnel = await funnelCounts(ws.id);
+  const revenue = await revenueByMonth(ws.id, 6);
+  const activities = await activityCounts(ws.id);
+  const s = await dashboardStats(ws.id);
 
   const maxFunnel = Math.max(1, ...funnel.map((f) => f.count));
   const byMonth: Record<string, Record<string, number>> = {};

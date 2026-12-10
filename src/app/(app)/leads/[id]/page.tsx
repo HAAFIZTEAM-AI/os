@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all, get } from '@/lib/db';
+import {
+  getLead, getUserById, listActivitiesByLead, listAuditsByLead, listContactsByLead,
+  listDealsByLead, listMeetingsByLead, listOutreachByLead, listTasksByLead,
+} from '@/lib/data';
 import type { Contact, Deal, Lead, Task } from '@/lib/types';
 import { fmtDate, fmtDateTime, money, pretty } from '@/lib/format';
+import { safeHref } from '@/lib/security';
 import { Badge, Card, PageHeader, StatusBadge } from '@/components/ui';
 import {
   AddContactForm, AuditPanel, CreateDealForm, LeadStatusControl, QuickTaskForm, DeleteLeadButton,
@@ -11,28 +15,28 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default function LeadDetailPage({ params }: { params: { id: string } }) {
-  const ctx = getSessionContext();
+export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const lead = get<Lead>('SELECT * FROM leads WHERE id = ? AND workspace_id = ?', params.id, ws.id);
+  const lead = await getLead(ws.id, id) as unknown as Lead | undefined;
   if (!lead) notFound();
 
-  const contacts = all<Contact>('SELECT * FROM contacts WHERE lead_id = ? AND workspace_id = ? ORDER BY created_at', lead.id, ws.id);
-  const activities = all<{ summary: string; type: string; channel: string | null; outcome: string | null; timestamp: string; user_name: string | null }>(
-    `SELECT a.*, u.name AS user_name FROM activities a LEFT JOIN users u ON u.id = a.user_id
-     WHERE a.lead_id = ? AND a.workspace_id = ? ORDER BY a.timestamp DESC LIMIT 30`, lead.id, ws.id);
-  const deals = all<Deal & { owner_name: string | null }>(
-    `SELECT d.*, u.name AS owner_name FROM deals d LEFT JOIN users u ON u.id = d.owner_id
-     WHERE d.lead_id = ? AND d.workspace_id = ? ORDER BY d.created_at DESC`, lead.id, ws.id);
-  const tasks = all<Task>('SELECT * FROM tasks WHERE lead_id = ? AND workspace_id = ? ORDER BY due_at', lead.id, ws.id);
-  const audits = all<{ id: string; website_url: string; status: string; ai_model: string; created_at: string; observations_json: string; recommendations_json: string; outreach_angle: string | null }>(
-    'SELECT * FROM audits WHERE lead_id = ? AND workspace_id = ? ORDER BY created_at DESC', lead.id, ws.id);
-  const outreach = all<{ id: string; subject: string; channel: string; approval_status: string; sent_at: string | null; reply_status: string; do_not_contact_blocked: number }>(
-    'SELECT * FROM outreach_messages WHERE lead_id = ? AND workspace_id = ? ORDER BY created_at DESC', lead.id, ws.id);
-  const meetings = all<{ id: string; title: string; start_at: string; booking_status: string }>(
-    'SELECT * FROM meetings WHERE lead_id = ? AND workspace_id = ? ORDER BY start_at', lead.id, ws.id);
-  const owner = lead.owner_id ? get<{ name: string }>('SELECT name FROM users WHERE id = ?', lead.owner_id) : null;
+  const contacts = await listContactsByLead(ws.id, lead.id) as unknown as Contact[];
+  const activities = (await listActivitiesByLead(ws.id, lead.id)).slice(0, 30);
+  const deals = await listDealsByLead(ws.id, lead.id) as unknown as Array<Deal & { owner_name: string | null }>;
+  const tasks = await listTasksByLead(ws.id, lead.id) as unknown as Task[];
+  const audits = (await listAuditsByLead(ws.id, lead.id)).map((a) => ({
+    id: a.id, website_url: a.website_url, status: a.status, ai_model: a.ai_model, created_at: a.created_at,
+    observations_json: JSON.stringify(a.observations_json), recommendations_json: JSON.stringify(a.recommendations_json),
+    outreach_angle: a.outreach_angle,
+  }));
+  const outreach = await listOutreachByLead(ws.id, lead.id);
+  const meetings = (await listMeetingsByLead(ws.id, lead.id)).map((m) => ({
+    id: m.id, title: m.title, start_at: m.start_at, booking_status: m.booking_status,
+  }));
+  const owner = lead.owner_id ? await getUserById(lead.owner_id) : null;
 
   return (
     <div>
@@ -60,7 +64,7 @@ export default function LeadDetailPage({ params }: { params: { id: string } }) {
           <Card title="Company information">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Website</dt>
-                <dd>{lead.website ? <a className="text-brand hover:underline" href={lead.website} target="_blank" rel="noreferrer">{lead.website}</a> : '—'}</dd></div>
+                <dd>{safeHref(lead.website) ? <a className="text-brand hover:underline" href={safeHref(lead.website)!} target="_blank" rel="noreferrer">{lead.website}</a> : '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Industry</dt><dd>{lead.industry ?? '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Country</dt><dd>{lead.country ?? '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Created</dt><dd>{fmtDate(lead.created_at, ws.timezone)}</dd></div>

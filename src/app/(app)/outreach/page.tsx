@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listLeadsLite, listOutreach, listTemplates } from '@/lib/data';
 import { fmtDateTime, pretty } from '@/lib/format';
 import { Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { DeleteButton, PatchButton, PatchSelect, PostButton } from '@/components/client/crud';
@@ -8,22 +8,15 @@ import { OutreachComposer } from '@/components/client/outreach-composer';
 
 export const dynamic = 'force-dynamic';
 
-export default function OutreachPage({ searchParams }: { searchParams: { lead?: string } }) {
-  const ctx = getSessionContext();
+export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
+  const sp = await searchParams;
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const messages = all<{
-    id: string; subject: string; channel: string; approval_status: string; sent_at: string | null;
-    reply_status: string; do_not_contact_blocked: number; company_name: string; contact_name: string | null;
-  }>(
-    `SELECT o.*, l.company_name, c.name AS contact_name FROM outreach_messages o
-     JOIN leads l ON l.id = o.lead_id LEFT JOIN contacts c ON c.id = o.contact_id
-     WHERE o.workspace_id = ? ORDER BY o.created_at DESC`, ws.id);
-  const leads = all<{ id: string; company_name: string }>(
-    'SELECT id, company_name FROM leads WHERE workspace_id = ? AND archived = 0 ORDER BY company_name', ws.id);
-  const templates = all<{ id: string; name: string; category: string }>(
-    'SELECT id, name, category FROM templates WHERE workspace_id = ? ORDER BY category', ws.id);
+  const messages = await listOutreach(ws.id);
+  const leads = await listLeadsLite(ws.id);
+  const templates = (await listTemplates(ws.id)).map((t) => ({ id: t.id, name: t.name, category: t.category }));
 
   const pending = messages.filter((m) => ['pending_approval', 'draft'].includes(m.approval_status));
   const approved = messages.filter((m) => m.approval_status === 'approved');
@@ -88,7 +81,7 @@ export default function OutreachPage({ searchParams }: { searchParams: { lead?: 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <Card title="New outreach draft">
-            <OutreachComposer leads={leads} templates={templates} preselectedLead={searchParams.lead} />
+            <OutreachComposer leads={leads} templates={templates} preselectedLead={sp.lead} />
           </Card>
           <MsgList items={pending} title="Awaiting approval" empty="Inbox zero — nothing to review" />
         </div>

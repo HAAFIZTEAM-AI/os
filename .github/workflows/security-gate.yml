@@ -1,0 +1,99 @@
+# Security gate — blocking merge check.
+#
+# Every gate the remediation brief requires, in order:
+#   1. clean dependency install (lockfile respected)
+#   2. npm audit at moderate or better
+#   3. rls-doctor audit of the shipped schema (offline) AND of the live local
+#      stack after migrations (fail on high)
+#   4. tenant-guard static guards + runtime tenant-isolation proofs
+#   5. pgTAP suite (supabase/tests/rls_test.sql) via `supabase test db`
+#   6. unit tests (npm test)
+#
+# Pins: rls-doctor@0.5.8 and tenant-guard@0.47.0 were verified to exist on
+# npmjs.com at these exact versions (supply-chain: never run unpinned tools).
+
+name: security-gate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: security-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (lockfile)
+        run: npm ci
+
+      - name: npm audit (moderate)
+        run: npm audit --audit-level=moderate
+
+      - name: rls-doctor — offline schema audit
+        run: npx -y rls-doctor@0.5.8 check --schema-file supabase/schema.sql --fail-on high
+
+      - name: tenant-guard — static guards
+        run: npx -y tenant-guard@0.47.0 run
+
+      - name: Supabase CLI
+        uses: supabase/setup-cli@v1
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Apply migrations to local stack
+        run: supabase db reset
+
+      - name: rls-doctor — live local-stack audit
+        run: |
+          set -uo pipefail
+          echo "=== supabase status ==="
+          supabase status -o env | tee /tmp/sbstatus.txt | grep -oP '^(DB_URL|API_URL)=.*' || true
+          echo "::notice title=supabase status::$(tr '\n' '|' < /tmp/sbstatus.txt | head -c 300)"
+          DB_URL=$(grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' /tmp/sbstatus.txt | tr -d '"' | head -1)
+          DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+          echo "Auditing live DB at: ${DB_URL}"
+          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json 2> rls-live-stderr.txt
+          status=$?
+          echo "rls-doctor exit: ${status}"
+          echo "--- stderr ---"; cat rls-live-stderr.txt || true
+          echo "--- report ---"; cat rls-live-report.json || true
+          echo "::error title=rls-doctor exit ${status}::$( { cat rls-live-stderr.txt; echo; head -c 3000 rls-live-report.json; } | tr '\n' '|' | head -c 3500)"
+          exit ${status}
+
+      - name: Upload rls-doctor live report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rls-live-report
+          path: rls-live-report.json
+          if-no-files-found: ignore
+
+      - name: tenant-guard — runtime tenant-isolation proofs
+        run: npx -y tenant-guard@0.47.0 all
+        env:
+          TENANT_GUARD_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: pgTAP RLS suite (supabase/tests/rls_test.sql)
+        run: supabase test db
+
+      - name: Export local stack credentials for tests
+        run: |
+          supabase status -o env > /tmp/supabase.env
+          echo "SUPABASE_URL=$(grep -oP 'API_URL=\K.*' /tmp/supabase.env | tr -d '\"' | head -1)" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$(grep -oP 'SERVICE_ROLE_KEY=\K.*' /tmp/supabase.env | tr -d '\"' | head -1)" >> "$GITHUB_ENV"
+
+      - name: Unit tests (npm test)
+        run: npm test

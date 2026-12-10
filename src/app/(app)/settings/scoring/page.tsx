@@ -1,18 +1,17 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listScoringRules } from '@/lib/data';
 import { pretty } from '@/lib/format';
 import { Badge, Card, PageHeader, StatusBadge } from '@/components/ui';
 import { DeleteButton, PatchButton, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ScoringPage() {
-  const ctx = getSessionContext();
+export default async function ScoringPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const rules = all<{ id: string; name: string; field: string; operator: string; value: string; points: number; active: number }>(
-    'SELECT * FROM scoring_rules WHERE workspace_id = ? ORDER BY created_at', ws.id);
+  const rules = await listScoringRules(ws.id);
 
   return (
     <div>

@@ -1,25 +1,19 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listLeadsLite, listMeetings } from '@/lib/data';
 import { fmtDateTime, relDays } from '@/lib/format';
 import { Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { DeleteButton, PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function MeetingsPage() {
-  const ctx = getSessionContext();
+export default async function MeetingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const meetings = all<{
-    id: string; title: string; start_at: string; attendee: string | null; meeting_link: string | null;
-    booking_status: string; outcome: string | null; company_name: string | null; booking_link: string | null;
-  }>(
-    `SELECT m.*, l.company_name FROM meetings m LEFT JOIN leads l ON l.id = m.lead_id
-     WHERE m.workspace_id = ? ORDER BY m.start_at DESC`, ws.id);
-  const leads = all<{ id: string; company_name: string }>(
-    'SELECT id, company_name FROM leads WHERE workspace_id = ? AND archived = 0 ORDER BY company_name', ws.id);
+  const meetings = await listMeetings(ws.id);
+  const leads = await listLeadsLite(ws.id);
   const now = new Date().toISOString();
   const upcoming = meetings.filter((m) => m.start_at >= now && ['scheduled', 'confirmed'].includes(m.booking_status));
   const past = meetings.filter((m) => !upcoming.includes(m));

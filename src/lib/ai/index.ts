@@ -258,6 +258,10 @@ export async function generateOutreach(input: OutreachInput): Promise<OutreachRe
   return localOutreach(input);
 }
 
+export function aiSystemRule(): string {
+  return SYSTEM_PROMPT;
+}
+
 export function providerName(): string {
   return process.env.OPENAI_API_KEY ? `openai:${process.env.OPENAI_MODEL || 'gpt-4o-mini'}` : 'local-draft-v1';
 }

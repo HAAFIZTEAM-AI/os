@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all, get } from '@/lib/db';
+import { listActiveMembers, listLeadIndustries, listLeads } from '@/lib/data';
 import { fmtDate, pretty } from '@/lib/format';
 import { Badge, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { LeadTableActions } from '@/components/client/lead-actions';
@@ -11,51 +11,28 @@ export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 12;
 
 export default async function LeadsPage({ searchParams }: {
-  searchParams: { q?: string; status?: string; industry?: string; owner?: string; source?: string; country?: string; page?: string; mine?: string };
+  searchParams: Promise<{ q?: string; status?: string; industry?: string; owner?: string; source?: string; country?: string; page?: string; mine?: string }>;
 }) {
-  const ctx = getSessionContext();
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
+  const sp = await searchParams;
 
-  const where: string[] = ['l.workspace_id = ?', 'l.archived = 0'];
-  const params: unknown[] = [ws.id];
-  if (searchParams.q) {
-    where.push('(l.company_name LIKE ? OR l.website LIKE ? OR l.notes LIKE ? OR EXISTS (SELECT 1 FROM contacts c WHERE c.lead_id = l.id AND (c.name LIKE ? OR c.business_email LIKE ?)))');
-    const q = `%${searchParams.q}%`;
-    params.push(q, q, q, q, q);
-  }
-  if (searchParams.status) { where.push('l.status = ?'); params.push(searchParams.status); }
-  if (searchParams.industry) { where.push('l.industry = ?'); params.push(searchParams.industry); }
-  if (searchParams.owner) { where.push('l.owner_id = ?'); params.push(searchParams.owner); }
-  if (searchParams.source) { where.push('l.source = ?'); params.push(searchParams.source); }
-  if (searchParams.country) { where.push('l.country = ?'); params.push(searchParams.country); }
-  if (searchParams.mine === '1') { where.push('l.owner_id = ?'); params.push(ctx.user.id); }
-
-  const whereSql = where.join(' AND ');
-  const total = get<{ n: number }>(`SELECT COUNT(*) AS n FROM leads l WHERE ${whereSql}`, ...params)?.n ?? 0;
+  const filters = {
+    q: sp.q, status: sp.status, industry: sp.industry, source: sp.source, country: sp.country,
+    owner: sp.mine === '1' ? ctx.user.id : sp.owner,
+  };
+  const page = Math.max(1, Number(sp.page || 1));
+  const { leads, total } = await listLeads(ws.id, { ...filters, page, perPage: PAGE_SIZE });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(Math.max(1, Number(searchParams.page || 1)), pages);
 
-  const leads = all<{
-    id: string; company_name: string; website: string | null; industry: string | null; country: string | null;
-    status: string; source: string; score: number; owner_name: string | null; owner_id: string | null;
-    created_at: string; tags: string;
-  }>(
-    `SELECT l.*, u.name AS owner_name FROM leads l LEFT JOIN users u ON u.id = l.owner_id
-     WHERE ${whereSql} ORDER BY l.updated_at DESC LIMIT ? OFFSET ?`,
-    ...params, PAGE_SIZE, (page - 1) * PAGE_SIZE,
-  );
-
-  const owners = all<{ id: string; name: string }>(
-    `SELECT u.id, u.name FROM users u JOIN memberships m ON m.user_id = u.id
-     WHERE m.workspace_id = ? AND m.status = 'active'`, ws.id);
-  const industries = all<{ industry: string }>(
-    'SELECT DISTINCT industry FROM leads WHERE workspace_id = ? AND industry IS NOT NULL ORDER BY industry', ws.id);
+  const owners = await listActiveMembers(ws.id);
+  const industries = (await listLeadIndustries(ws.id)).map((industry) => ({ industry }));
 
   const baseQ = (over: Record<string, string | undefined>) => {
-    const sp = new URLSearchParams();
-    for (const [k, v] of Object.entries({ ...searchParams, ...over })) if (v) sp.set(k, v);
-    return `?${sp.toString()}`;
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...sp, ...over })) if (v) qs.set(k, String(v));
+    return `?${qs.toString()}`;
   };
 
   return (
@@ -74,24 +51,24 @@ export default async function LeadsPage({ searchParams }: {
 
       {/* Filters */}
       <form className="card mb-4 grid grid-cols-2 gap-2 p-3 md:grid-cols-7" method="get">
-        <input className="input col-span-2" name="q" placeholder="Search company, contact, email…" defaultValue={searchParams.q || ''} />
-        <select className="input" name="status" defaultValue={searchParams.status || ''}>
+        <input className="input col-span-2" name="q" placeholder="Search company, contact, email…" defaultValue={sp.q || ''} />
+        <select className="input" name="status" defaultValue={sp.status || ''}>
           <option value="">All statuses</option>
           {['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'].map((s) => (
             <option key={s} value={s}>{pretty(s)}</option>
           ))}
         </select>
-        <select className="input" name="owner" defaultValue={searchParams.owner || ''}>
+        <select className="input" name="owner" defaultValue={sp.owner || ''}>
           <option value="">All owners</option>
           {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
-        <select className="input" name="source" defaultValue={searchParams.source || ''}>
+        <select className="input" name="source" defaultValue={sp.source || ''}>
           <option value="">All sources</option>
           {['manual', 'csv_import', 'website_form', 'referral', 'linkedin', 'ads'].map((s) => (
             <option key={s} value={s}>{pretty(s)}</option>
           ))}
         </select>
-        <select className="input" name="industry" defaultValue={searchParams.industry || ''}>
+        <select className="input" name="industry" defaultValue={sp.industry || ''}>
           <option value="">All industries</option>
           {industries.map((i) => <option key={i.industry} value={i.industry}>{i.industry}</option>)}
         </select>

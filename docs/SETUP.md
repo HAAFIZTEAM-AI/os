@@ -8,7 +8,6 @@ and revenue tracking — built as an MVP per the Growzenix Developer Brief.
 
 ## 2. Requirements
 
-- Node.js 20+ (developed on Node 22 — uses the built-in `node:sqlite` module, zero native deps)
 - npm 10+
 
 ## 3. Install & run
@@ -18,7 +17,6 @@ npm install
 npm run dev          # http://localhost:3000 (binds 0.0.0.0)
 ```
 
-The SQLite database (`data/salesos.db`) is created and **seeded with demo data on first boot**.
 
 ```bash
 npm test             # vitest: tenant isolation, RBAC, scoring, CSV, automation idempotency, finance maths
@@ -41,7 +39,6 @@ npm run build && npm start   # production build
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SALESOS_DB_PATH` | SQLite database file path | `data/salesos.db` |
 | `OPENAI_API_KEY` | Enables live OpenAI audit/outreach generation | unset → built-in local draft generator |
 | `OPENAI_MODEL` | OpenAI model | `gpt-4o-mini` |
 | `COOKIE_SECURE` | `true` to mark the session cookie Secure (use behind HTTPS) | `false` |
@@ -52,7 +49,6 @@ npm run build && npm start   # production build
 
 1. Create a Supabase project and run `supabase/schema.sql` (PostgreSQL schema + RLS policies).
 2. Point the data layer at Postgres (the queries in `src/lib/db.ts` are plain SQL; swap the
-   `node:sqlite` driver for `pg`/`postgres.js` and keep the same schema names).
 3. Deploy to Vercel (or equivalent): set the environment variables above, enable HTTPS.
 4. Configure a daily DB backup (Supabase does this by default) and test a restore.
 5. Change ALL seeded passwords before any real data is stored.

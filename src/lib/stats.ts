@@ -1,6 +1,11 @@
-import { all, get } from './db';
+import {
+  countUpcomingMeetings, leadsByStatus, listDealStages, listWorkspaceUsers, taskStats,
+} from './data';
+import { supabase } from './supabase';
 
-/** Aggregated reads used by the dashboard, reports and finance pages. */
+/** Aggregated reads used by the dashboard, reports and finance pages.
+ *  Every underlying fetch is tenant-scoped (workspace_id from the verified
+ *  session); aggregation happens in JS over the scoped rows. */
 
 export interface DashboardStats {
   leadsByStatus: { status: string; n: number }[];
@@ -18,103 +23,130 @@ export interface DashboardStats {
   wonThisMonth: Record<string, number>;
 }
 
-export function dashboardStats(wsId: string): DashboardStats {
-  const leadsByStatus = all<{ status: string; n: number }>(
-    'SELECT status, COUNT(*) AS n FROM leads WHERE workspace_id = ? AND archived = 0 GROUP BY status', wsId);
+function err(ctx: string, e: { message: string } | null): never {
+  throw new Error(`stats:${ctx}: ${e?.message ?? 'unknown error'}`);
+}
 
-  const deals = all<{ stage: string; amount: number; currency: string; probability: number }>(
-    'SELECT stage, amount, currency, probability FROM deals WHERE workspace_id = ?', wsId);
+export async function dashboardStats(wsId: string): Promise<DashboardStats> {
+  const byStatus = await leadsByStatus(wsId);
+  const totalLeads = byStatus.reduce((a, b) => a + b.n, 0);
+
+  const { data: dealRows, error: de } = await supabase()
+    .from('deals').select('stage, amount, currency, probability').eq('workspace_id', wsId);
+  if (de) err('deals', de);
   const pipelineUnweighted: Record<string, number> = {};
   const pipelineWeighted: Record<string, number> = {};
   let openDeals = 0;
-  for (const d of deals) {
+  for (const d of dealRows ?? []) {
     if (d.stage === 'Won' || d.stage === 'Lost') continue;
     openDeals++;
-    pipelineUnweighted[d.currency] = (pipelineUnweighted[d.currency] || 0) + d.amount;
-    pipelineWeighted[d.currency] = (pipelineWeighted[d.currency] || 0) + (d.amount * d.probability) / 100;
+    pipelineUnweighted[d.currency] = (pipelineUnweighted[d.currency] || 0) + Number(d.amount);
+    pipelineWeighted[d.currency] = (pipelineWeighted[d.currency] || 0) + (Number(d.amount) * Number(d.probability)) / 100;
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const meetingsUpcoming = get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM meetings WHERE workspace_id = ? AND start_at >= ? AND booking_status IN ('scheduled','confirmed')",
-    wsId, today)?.n ?? 0;
-  const tasksDueToday = get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ? AND status = 'open' AND due_at IS NOT NULL AND substr(due_at,1,10) = ?", wsId, today)?.n ?? 0;
-  const tasksOverdue = get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ? AND status = 'open' AND due_at IS NOT NULL AND substr(due_at,1,10) < ?", wsId, today)?.n ?? 0;
-  const tasksOpen = get<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM tasks WHERE workspace_id = ? AND status = 'open'", wsId)?.n ?? 0;
+  const [meetingsUpcoming, tasks] = await Promise.all([
+    countUpcomingMeetings(wsId, today),
+    taskStats(wsId, today),
+  ]);
 
+  const { data: invRows, error: ie } = await supabase()
+    .from('invoices').select('currency, amount, due_date').eq('workspace_id', wsId).in('status', ['unpaid', 'overdue']);
+  if (ie) err('invoices', ie);
   const invOut: Record<string, number> = {};
   const invOver: Record<string, number> = {};
-  for (const i of all<{ currency: string; amount: number; overdue: number }>(
-    `SELECT currency, amount, due_date < ? AS overdue FROM invoices
-     WHERE workspace_id = ? AND status IN ('unpaid','overdue')`, today, wsId)) {
-    const bag = i.overdue ? invOver : invOut;
-    bag[i.currency] = (bag[i.currency] || 0) + i.amount;
+  for (const i of invRows ?? []) {
+    const bag = (i.due_date && i.due_date < today) ? invOver : invOut;
+    bag[i.currency] = (bag[i.currency] || 0) + Number(i.amount);
   }
 
+  const { data: clientRows, error: ce } = await supabase()
+    .from('clients').select('currency, retainer_amount').eq('workspace_id', wsId)
+    .eq('status', 'active').in('billing_cycle', ['monthly', 'quarterly', 'yearly']);
+  if (ce) err('clients', ce);
   const mrr: Record<string, number> = {};
-  for (const c of all<{ currency: string; retainer_amount: number }>(
-    `SELECT currency, retainer_amount FROM clients
-     WHERE workspace_id = ? AND status = 'active' AND billing_cycle IN ('monthly','quarterly','yearly')`, wsId)) {
-    mrr[c.currency] = (mrr[c.currency] || 0) + c.retainer_amount;
+  for (const c of clientRows ?? []) {
+    mrr[c.currency] = (mrr[c.currency] || 0) + Number(c.retainer_amount);
   }
 
   const monthStart = `${today.slice(0, 7)}-01`;
+  const { data: wonRows, error: we } = await supabase()
+    .from('deals').select('currency, amount').eq('workspace_id', wsId).eq('stage', 'Won').gte('updated_at', monthStart);
+  if (we) err('won', we);
   const wonThisMonth: Record<string, number> = {};
-  for (const d of all<{ currency: string; amount: number }>(
-    "SELECT currency, amount FROM deals WHERE workspace_id = ? AND stage = 'Won' AND updated_at >= ?", wsId, monthStart)) {
-    wonThisMonth[d.currency] = (wonThisMonth[d.currency] || 0) + d.amount;
+  for (const d of wonRows ?? []) {
+    wonThisMonth[d.currency] = (wonThisMonth[d.currency] || 0) + Number(d.amount);
   }
 
-  const totalLeads = get<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM leads WHERE workspace_id = ? AND archived = 0', wsId)?.n ?? 0;
-
   return {
-    leadsByStatus, totalLeads, pipelineUnweighted, pipelineWeighted, openDeals,
-    meetingsUpcoming, tasksDueToday, tasksOverdue, tasksOpen,
+    leadsByStatus: byStatus, totalLeads, pipelineUnweighted, pipelineWeighted, openDeals,
+    meetingsUpcoming, tasksDueToday: tasks.dueToday, tasksOverdue: tasks.overdue, tasksOpen: tasks.open,
     invoicesOutstanding: invOut, invoicesOverdue: invOver, mrr, wonThisMonth,
   };
 }
 
-export function sourcePerformance(wsId: string) {
-  return all<{ source: string; total: number; won: number; lost: number }>(
-    `SELECT source, COUNT(*) AS total,
-       SUM(CASE WHEN status = 'won' THEN 1 ELSE 0 END) AS won,
-       SUM(CASE WHEN status = 'lost' THEN 1 ELSE 0 END) AS lost
-     FROM leads WHERE workspace_id = ? AND archived = 0 GROUP BY source ORDER BY total DESC`, wsId);
+export async function sourcePerformance(wsId: string): Promise<Array<{ source: string; total: number; won: number; lost: number }>> {
+  const { data, error } = await supabase().from('leads').select('source, status').eq('workspace_id', wsId).eq('archived', false);
+  if (error) err('sourcePerformance', error);
+  const map = new Map<string, { source: string; total: number; won: number; lost: number }>();
+  for (const r of data ?? []) {
+    const e = map.get(r.source) ?? { source: r.source, total: 0, won: 0, lost: 0 };
+    e.total += 1;
+    if (r.status === 'won') e.won += 1;
+    if (r.status === 'lost') e.lost += 1;
+    map.set(r.source, e);
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total);
 }
 
-export function teamPerformance(wsId: string) {
-  return all<{ name: string; role: string; leads: number; open_deals: number; won_value: number; currency: string | null }>(
-    `SELECT u.name, m.role,
-       (SELECT COUNT(*) FROM leads l WHERE l.owner_id = u.id AND l.workspace_id = m.workspace_id AND l.archived = 0) AS leads,
-       (SELECT COUNT(*) FROM deals d WHERE d.owner_id = u.id AND d.workspace_id = m.workspace_id AND d.stage NOT IN ('Won','Lost')) AS open_deals,
-       (SELECT COALESCE(SUM(d.amount),0) FROM deals d WHERE d.owner_id = u.id AND d.workspace_id = m.workspace_id AND d.stage = 'Won') AS won_value,
-       (SELECT d.currency FROM deals d WHERE d.owner_id = u.id AND d.workspace_id = m.workspace_id AND d.stage = 'Won' LIMIT 1) AS currency
-     FROM memberships m JOIN users u ON u.id = m.user_id
-     WHERE m.workspace_id = ? AND m.status = 'active' ORDER BY won_value DESC`, wsId);
+export async function teamPerformance(wsId: string): Promise<Array<{ name: string; role: string; leads: number; open_deals: number; won_value: number; currency: string | null }>> {
+  const members = await listWorkspaceUsers(wsId);
+  const { data: leads, error: le } = await supabase().from('leads').select('owner_id').eq('workspace_id', wsId).eq('archived', false);
+  if (le) err('team.leads', le);
+  const { data: deals, error: de } = await supabase().from('deals').select('owner_id, stage, amount, currency').eq('workspace_id', wsId);
+  if (de) err('team.deals', de);
+  return members.map((m) => {
+    const ownLeads = (leads ?? []).filter((l) => l.owner_id === m.id).length;
+    const ownDeals = (deals ?? []).filter((d) => d.owner_id === m.id);
+    const open = ownDeals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost').length;
+    const won = ownDeals.filter((d) => d.stage === 'Won');
+    return {
+      name: m.name, role: m.role, leads: ownLeads, open_deals: open,
+      won_value: won.reduce((a, d) => a + Number(d.amount), 0),
+      currency: won[0]?.currency ?? null,
+    };
+  }).sort((a, b) => b.won_value - a.won_value);
 }
 
-export function funnelCounts(wsId: string) {
-  const stages = all<{ name: string; position: number }>(
-    'SELECT name, position FROM deal_stages WHERE workspace_id = ? ORDER BY position', wsId);
+export async function funnelCounts(wsId: string): Promise<Array<{ stage: string; count: number }>> {
+  const stages = await listDealStages(wsId);
+  const { data: deals, error } = await supabase().from('deals').select('stage').eq('workspace_id', wsId);
+  if (error) err('funnel', error);
   return stages.map((s) => ({
     stage: s.name,
-    count: get<{ n: number }>('SELECT COUNT(*) AS n FROM deals WHERE workspace_id = ? AND stage = ?', wsId, s.name)?.n ?? 0,
+    count: (deals ?? []).filter((d) => d.stage === s.name).length,
   }));
 }
 
-export function revenueByMonth(wsId: string, months = 6) {
-  const rows = all<{ ym: string; currency: string; total: number }>(
-    `SELECT substr(COALESCE(paid_at, issue_date),1,7) AS ym, currency, SUM(amount) AS total
-     FROM invoices WHERE workspace_id = ? AND status = 'paid'
-     GROUP BY ym, currency ORDER BY ym DESC LIMIT ?`, wsId, months * 2);
-  return rows.reverse();
+export async function revenueByMonth(wsId: string, months = 6): Promise<Array<{ ym: string; currency: string; total: number }>> {
+  const { data, error } = await supabase()
+    .from('invoices').select('currency, amount, paid_at, issue_date').eq('workspace_id', wsId).eq('status', 'paid');
+  if (error) err('revenueByMonth', error);
+  const map = new Map<string, { ym: string; currency: string; total: number }>();
+  for (const r of data ?? []) {
+    const ym = (r.paid_at ?? r.issue_date ?? '').slice(0, 7);
+    const k = `${ym}|${r.currency}`;
+    const e = map.get(k) ?? { ym, currency: r.currency, total: 0 };
+    e.total += Number(r.amount);
+    map.set(k, e);
+  }
+  return [...map.values()].sort((a, b) => (a.ym < b.ym ? -1 : 1)).slice(-months * 2);
 }
 
-export function activityCounts(wsId: string) {
-  return all<{ type: string; n: number }>(
-    'SELECT type, COUNT(*) AS n FROM activities WHERE workspace_id = ? GROUP BY type ORDER BY n DESC', wsId);
+export async function activityCounts(wsId: string): Promise<Array<{ type: string; n: number }>> {
+  const { data, error } = await supabase().from('activities').select('type').eq('workspace_id', wsId);
+  if (error) err('activityCounts', error);
+  const map = new Map<string, number>();
+  for (const r of data ?? []) map.set(r.type, (map.get(r.type) ?? 0) + 1);
+  return [...map.entries()].sort((a, b) => b[1] - a[1]).map(([type, n]) => ({ type, n }));
 }

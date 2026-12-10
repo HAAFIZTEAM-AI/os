@@ -1,27 +1,20 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all, get } from '@/lib/db';
+import { listActiveRetainerClients, listClientsLite, listInvoices, listOpenDealAmounts } from '@/lib/data';
 import { fmtDate, money, moneySplit, monthKey, monthLabel, relDays } from '@/lib/format';
 import { Card, EmptyState, PageHeader, StatCard, StatusBadge } from '@/components/ui';
 import { DeleteButton, PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function InvoicesPage() {
-  const ctx = getSessionContext();
+export default async function InvoicesPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const today = new Date().toISOString().slice(0, 10);
 
-  const invoices = all<{
-    id: string; invoice_number: string; amount: number; currency: string; issue_date: string | null;
-    due_date: string | null; status: string; paid_at: string | null; payment_reference: string | null;
-    is_recurring_retainer: number; client_name: string;
-  }>(
-    `SELECT i.*, c.name AS client_name FROM invoices i JOIN clients c ON c.id = i.client_id
-     WHERE i.workspace_id = ? ORDER BY i.due_date DESC`, ws.id);
-  const clients = all<{ id: string; name: string }>(
-    'SELECT id, name FROM clients WHERE workspace_id = ? ORDER BY name', ws.id);
+  const invoices = await listInvoices(ws.id);
+  const clients = await listClientsLite(ws.id);
 
   // Auto-flag overdue (mirrors the automation sweep).
   const outstanding: Record<string, number> = {};
@@ -35,14 +28,11 @@ export default function InvoicesPage() {
     }
   }
   const mrr: Record<string, number> = {};
-  for (const c of all<{ currency: string; retainer_amount: number }>(
-    `SELECT currency, retainer_amount FROM clients WHERE workspace_id = ? AND status = 'active'
-     AND billing_cycle IN ('monthly','quarterly','yearly')`, ws.id)) {
+  for (const c of await listActiveRetainerClients(ws.id)) {
     mrr[c.currency] = (mrr[c.currency] || 0) + c.retainer_amount;
   }
   const forecast: Record<string, number> = {};
-  for (const d of all<{ currency: string; amount: number }>(
-    "SELECT currency, amount FROM deals WHERE workspace_id = ? AND stage NOT IN ('Won','Lost')", ws.id)) {
+  for (const d of await listOpenDealAmounts(ws.id)) {
     forecast[d.currency] = (forecast[d.currency] || 0) + d.amount;
   }
 

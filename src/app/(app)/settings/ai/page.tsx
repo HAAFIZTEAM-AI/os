@@ -1,18 +1,18 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { get } from '@/lib/db';
+import { getSetting } from '@/lib/data';
 import { providerName } from '@/lib/ai';
 import { Card, PageHeader, StatCard } from '@/components/ui';
 import { QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function AiSettingsPage() {
-  const ctx = getSessionContext();
+export default async function AiSettingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const setting = get<{ value: string }>("SELECT value FROM settings WHERE workspace_id = ? AND key = 'ai'", ws.id);
-  const ai = setting ? JSON.parse(setting.value) as { approval_mode?: string } : {};
+  const setting = await getSetting(ws.id, 'ai');
+  const ai = setting ? JSON.parse(setting) as { approval_mode?: string } : {};
 
   return (
     <div>

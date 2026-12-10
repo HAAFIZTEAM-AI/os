@@ -3,39 +3,29 @@ import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
 import { sweepDue } from '@/lib/automation';
 import { dashboardStats } from '@/lib/stats';
-import { all, get } from '@/lib/db';
+import {
+  countActiveAutomationRules, dashboardRevenue, dealsByStage, listOpenDealsWithLead,
+  listRecentActivities, listOpenTasksUpcoming, listUpcomingMeetings,
+} from '@/lib/data';
 import { fmtDate, fmtDateTime, money, moneySplit, pretty, relDays } from '@/lib/format';
 import { Card, EmptyState, PageHeader, StatCard, StatusBadge } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-export default function DashboardPage() {
-  const ctx = getSessionContext();
+export default async function DashboardPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
   // Time-based automation sweep is safe & idempotent; run it on dashboard load (MVP "cron").
-  sweepDue(ws.id);
+  await sweepDue(ws.id);
 
-  const s = dashboardStats(ws.id);
+  const s = await dashboardStats(ws.id);
   const tz = ws.timezone;
-  const upcoming = all<{ id: string; title: string; start_at: string; booking_status: string; company_name: string | null }>(
-    `SELECT m.id, m.title, m.start_at, m.booking_status, l.company_name FROM meetings m
-     LEFT JOIN leads l ON l.id = m.lead_id
-     WHERE m.workspace_id = ? AND m.start_at >= ? AND m.booking_status IN ('scheduled','confirmed')
-     ORDER BY m.start_at LIMIT 5`, ws.id, new Date().toISOString());
-  const tasks = all<{ id: string; title: string; due_at: string | null; priority: string; company_name: string | null }>(
-    `SELECT t.id, t.title, t.due_at, t.priority, l.company_name FROM tasks t
-     LEFT JOIN leads l ON l.id = t.lead_id
-     WHERE t.workspace_id = ? AND t.status = 'open' ORDER BY t.due_at LIMIT 6`, ws.id);
-  const recent = all<{ summary: string; timestamp: string; type: string; company_name: string | null }>(
-    `SELECT a.summary, a.timestamp, a.type, l.company_name FROM activities a
-     LEFT JOIN leads l ON l.id = a.lead_id
-     WHERE a.workspace_id = ? ORDER BY a.timestamp DESC LIMIT 8`, ws.id);
-  const topDeals = all<{ id: string; title: string; amount: number; currency: string; stage: string; company_name: string }>(
-    `SELECT d.id, d.title, d.amount, d.currency, d.stage, l.company_name FROM deals d
-     JOIN leads l ON l.id = d.lead_id
-     WHERE d.workspace_id = ? AND d.stage NOT IN ('Won','Lost') ORDER BY d.amount DESC LIMIT 5`, ws.id);
+  const upcoming = await listUpcomingMeetings(ws.id);
+  const tasks = await listOpenTasksUpcoming(ws.id);
+  const recent = await listRecentActivities(ws.id);
+  const topDeals = await listOpenDealsWithLead(ws.id);
 
   return (
     <div>
@@ -63,7 +53,7 @@ export default function DashboardPage() {
         <StatCard label="Tasks open" value={s.tasksOpen} sub={`${s.tasksDueToday} due today · ${s.tasksOverdue} overdue`} />
         <StatCard label="Meetings" value={s.meetingsUpcoming} sub="scheduled / confirmed upcoming" />
         <StatCard label="Leads won" value={s.leadsByStatus.find((l) => l.status === 'won')?.n ?? 0} sub="lifetime" />
-        <StatCard label="Automation" value={get<{ n: number }>("SELECT COUNT(*) AS n FROM automation_rules WHERE workspace_id = ? AND active = 1", ws.id)?.n ?? 0} sub="active rules" />
+        <StatCard label="Automation" value={await countActiveAutomationRules(ws.id)} sub="active rules" />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
@@ -148,17 +138,15 @@ export default function DashboardPage() {
   );
 }
 
-function CashCollected({ wsId }: { wsId: string }) {
-  const rows = all<{ currency: string; total: number }>(
-    "SELECT currency, SUM(amount) AS total FROM invoices WHERE workspace_id = ? AND status = 'paid' GROUP BY currency", wsId);
+async function CashCollected({ wsId }: { wsId: string }) {
+  const rows = await dashboardRevenue(wsId);
   const by: Record<string, number> = {};
   rows.forEach((r) => { by[r.currency] = r.total; });
   return <>{moneySplit(by)}</>;
 }
 
-function Funnel({ wsId }: { wsId: string }) {
-  const rows = all<{ stage: string; n: number }>(
-    `SELECT stage, COUNT(*) AS n FROM deals WHERE workspace_id = ? GROUP BY stage`, wsId);
+async function Funnel({ wsId }: { wsId: string }) {
+  const rows = await dealsByStage(wsId);
   const max = Math.max(1, ...rows.map((r) => r.n));
   return (
     <ul className="space-y-2">

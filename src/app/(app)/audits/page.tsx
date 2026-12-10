@@ -1,25 +1,23 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listAudits } from '@/lib/data';
 import { fmtDateTime } from '@/lib/format';
 import { Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { PatchButton } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function AuditsPage() {
-  const ctx = getSessionContext();
+export default async function AuditsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const audits = all<{
-    id: string; website_url: string; status: string; ai_model: string; created_at: string;
-    observations_json: string; recommendations_json: string; outreach_angle: string | null;
-    company_name: string; lead_id: string;
-  }>(
-    `SELECT a.*, l.company_name FROM audits a JOIN leads l ON l.id = a.lead_id
-     WHERE a.workspace_id = ? ORDER BY a.created_at DESC`, ws.id);
+  const audits = (await listAudits(ws.id)).map((a) => ({
+    ...a,
+    observations_json: JSON.stringify(a.observations_json),
+    recommendations_json: JSON.stringify(a.recommendations_json),
+  }));
 
   return (
     <div>

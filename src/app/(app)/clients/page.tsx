@@ -1,28 +1,20 @@
 import { redirect } from 'next/navigation';
 import { getSessionContext } from '@/lib/auth';
-import { all } from '@/lib/db';
+import { listClients, listLeadsLite, listOnboardingAll } from '@/lib/data';
 import { fmtDate, money } from '@/lib/format';
 import { Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { PatchButton, PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ClientsPage() {
-  const ctx = getSessionContext();
+export default async function ClientsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
-  const clients = all<{
-    id: string; name: string; services: string; scope: string; promised_deadline: string | null;
-    retainer_amount: number; currency: string; billing_cycle: string; status: string; company_name: string | null;
-  }>(
-    `SELECT c.*, l.company_name FROM clients c LEFT JOIN leads l ON l.id = c.lead_id
-     WHERE c.workspace_id = ? ORDER BY c.created_at DESC`, ws.id);
-
-  const items = all<{ id: string; client_id: string; title: string; status: string; due_at: string | null }>(
-    'SELECT * FROM onboarding_items WHERE workspace_id = ? ORDER BY due_at', ws.id);
-  const leads = all<{ id: string; company_name: string }>(
-    'SELECT id, company_name FROM leads WHERE workspace_id = ? AND archived = 0 ORDER BY company_name', ws.id);
+  const clients = await listClients(ws.id);
+  const items = await listOnboardingAll(ws.id);
+  const leads = await listLeadsLite(ws.id);
 
   return (
     <div>
