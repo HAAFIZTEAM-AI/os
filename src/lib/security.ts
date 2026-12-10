@@ -91,3 +91,17 @@ export function leaksSecret(line: string): boolean {
   return /(password|passwd|api[_-]?key|secret|bearer\s+[a-z0-9]|authorization:\s)/i.test(line)
     && !line.includes('[redacted]');
 }
+
+// ------------------------------------------------------------ storage paths ---
+
+/** Tenant-scoped object key for any future storage upload (Part 5.9). */
+export function storagePath(workspaceId: string, ...parts: string[]): string {
+  if (!workspaceId) throw new UnsafeUrlError('storagePath: workspace id required');
+  for (const part of [workspaceId, ...parts]) {
+    if (part.includes('..') || part.includes('/') && part !== workspaceId && part.includes('..')) {
+      throw new UnsafeUrlError(`storagePath: illegal path segment ${part}`);
+    }
+    if (part.includes('..') || part.startsWith('/')) throw new UnsafeUrlError(`storagePath: illegal path segment ${part}`);
+  }
+  return [workspaceId, ...parts].join('/');
+}
