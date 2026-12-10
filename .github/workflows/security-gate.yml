@@ -90,13 +90,14 @@ jobs:
               cat rls-live-stderr.txt 2>/dev/null || true
               echo '```'
             } > /tmp/rls-comment.md
-            COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | startswith("### rls-doctor live report")) | .id' | head -1)
+            COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" --jq '.[] | select(.body | startswith("### rls-doctor live report")) | .id' | head -1 || true)
             if [ -n "$COMMENT_ID" ]; then
               POST_LOG=$(gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)" 2>&1) || echo "::notice title=gh-patch::${POST_LOG}"
             else
               POST_LOG=$(gh pr comment "$PR_NUMBER" --body-file /tmp/rls-comment.md 2>&1) || echo "::notice title=gh-comment::${POST_LOG}"
             fi
-            echo "::notice title=gh-result::${POST_LOG:-posted ok}"          fi
+            echo "::notice title=gh-result::${POST_LOG:-posted ok}"
+          fi
           exit ${status}
 
       - name: Upload rls-doctor live report
