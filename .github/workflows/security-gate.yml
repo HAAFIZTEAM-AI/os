@@ -72,8 +72,10 @@ jobs:
           DB_URL=$(grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' /tmp/sbstatus.txt | tr -d '"' | head -1)
           DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
           echo "Auditing live DB at: ${DB_URL}"
-          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json 2> rls-live-stderr.txt
-          status=$?
+          # NOTE: Actions runs bash with -e; capture the exit status via || so the
+          # diagnostics below always run.
+          status=0
+          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json 2> rls-live-stderr.txt || status=$?
           echo "rls-doctor exit: ${status}"
           cat rls-live-stderr.txt || true
           cat rls-live-report.json || true
