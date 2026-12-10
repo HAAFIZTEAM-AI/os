@@ -24,29 +24,63 @@ Growzenix SalesOS Developer Brief (internal use first, multi-agency SaaS-ready).
 - 🏢 **SaaS-ready** — platform super admin, workspace plans (billing in Phase 2),
   Postgres schema with Row-Level Security included
 
-## Quick start
+## Quick start (local)
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+cp .env.example .env.local    # fill SUPABASE_URL + SUPABASE_SECRET_KEY (see below)
+npm run dev                   # http://localhost:3000
 ```
 
-The demo database seeds automatically. Login: **owner@growzenix.com / Demo1234!**
-(more demo roles in [docs/SETUP.md](docs/SETUP.md)).
+The app talks to **Supabase Postgres** (no local SQLite). Apply the schema to your
+project with the SQL in `supabase/migrations/` (or `supabase db reset` with the
+Supabase CLI). Demo data seeds automatically on first run. Demo logins (password
+`Demo1234!`): `owner@agencya.com`, `manager@agencya.com`, `owner@agencyb.com`,
+`admin@platform.com` (full list in [docs/HANDOVER.md](docs/HANDOVER.md)).
 
 ```bash
-npm test           # 15 automated tests (isolation, RBAC, CSV, automation, finance)
-npm run typecheck
+npm test              # unit + security suites (44 tests)
+npm run build         # production build (29 routes)
+./scripts/verify-deps.sh   # pinned deps + npm audit gate
 ```
+
+## Deploy on Vercel (or any Node host)
+
+1. **Import the repo** in Vercel → framework preset **Next.js** (auto-detected;
+   no extra config needed, `vercel.json` is intentionally not required).
+2. **Set environment variables** (Project → Settings → Environment Variables):
+
+   | Variable | Value | Required |
+   |---|---|---|
+   | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | yes |
+   | `SUPABASE_SECRET_KEY` | service-role / `sb_secret_…` key (server-only) | yes |
+   | `COOKIE_SECURE` | `true` | yes (production) |
+   | `APP_URL` | `https://<your-domain>` | yes |
+   | `OPENAI_API_KEY` | OpenAI key (optional — built-in draft generator otherwise) | no |
+   | `OPENAI_MODEL` | e.g. `gpt-4o-mini` | no |
+   | `MFA_ENFORCE` | `false` to disable mandatory MFA for owners | no |
+
+3. **Deploy.** Build needs no database access (all pages are dynamic at request
+   time), so the build step always succeeds; the app connects to Supabase at runtime.
+4. First request seeds the demo data automatically (or run the seed from a
+   one-off job). Set `COOKIE_SECURE=true` — cookies are HttpOnly + SameSite=Lax.
+
+**Security note:** the `SUPABASE_SECRET_KEY` must only ever live in Vercel env
+settings (or `.env.local` locally) — never in the repo. The CI workflow
+(`.github/workflows/security-gate.yml`) is a blocking merge gate (npm audit,
+rls-doctor, tenant-guard, pgTAP, unit tests).
 
 ## Docs
 
 - [docs/SETUP.md](docs/SETUP.md) — install, env vars, production deployment
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — how the product works
-- [docs/HANDOVER.md](docs/HANDOVER.md) — acceptance mapping, security notes, backup/restore, launch checklist
-- [supabase/schema.sql](supabase/schema.sql) — production PostgreSQL schema + RLS policies
+- [docs/HANDOVER.md](docs/HANDOVER.md) — security foundation, manual steps, evidence, gaps
+- [AGENTS.md](AGENTS.md) — design-system rules + architecture invariants
+- [feature_list.json](feature_list.json) — feature status with evidence links
+- [supabase/schema.sql](supabase/schema.sql) — PostgreSQL schema + RLS policies
 
 ## Tech
 
-Next.js 14 · TypeScript · Tailwind CSS · SQLite (`node:sqlite`) · OpenAI-ready AI provider
-abstraction · custom automation rules engine. Brand: navy `#03152C`, blue `#2563EB`.
+Next.js 16.5.1 (App Router, RSC) · TypeScript · Tailwind CSS · Supabase Postgres
+(RLS + pgTAP) · Vitest 5 · OpenAI-ready AI provider abstraction · custom automation
+rules engine. Brand: navy `#03152C`, blue `#2563EB`.

@@ -57,7 +57,30 @@ jobs:
         run: supabase db reset
 
       - name: rls-doctor — live local-stack audit
-        run: npx -y rls-doctor@0.5.8 check -c "postgresql://postgres:postgres@127.0.0.1:54322/postgres" --fail-on high
+        run: |
+          set -euo pipefail
+          # Derive the DB URL from the running stack (fallback: standard local port).
+          DB_URL=$(supabase status -o env 2>/dev/null | grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' | tr -d '"' | head -1 || true)
+          DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+          echo "Auditing live DB at: ${DB_URL}"
+          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json || status=$?
+          echo "rls-doctor exit: ${status:-0}"
+          cat rls-live-report.json || true
+          {
+            echo "## rls-doctor live report"
+            echo '```json'
+            cat rls-live-report.json || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit ${status:-0}
+
+      - name: Upload rls-doctor live report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rls-live-report
+          path: rls-live-report.json
+          if-no-files-found: ignore
 
       - name: tenant-guard — runtime tenant-isolation proofs
         run: npx -y tenant-guard@0.47.0 all
