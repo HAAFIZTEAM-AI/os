@@ -1,0 +1,1671 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-10T18:25:09.983Z",
+  "schemas": [
+    "public"
+  ],
+  "summary": {
+    "tables": 25,
+    "policies": 60,
+    "findings": {
+      "info": 25,
+      "low": 27,
+      "medium": 4,
+      "high": 8,
+      "critical": 0
+    },
+    "highestSeverity": "high"
+  },
+  "score": {
+    "value": 0,
+    "band": "red",
+    "findingPenalty": 123,
+    "coveragePenalty": 0
+  },
+  "schemaFindings": [
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege DELETE; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege INSERT; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege TRUNCATE; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege UPDATE; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege DELETE; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege INSERT; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege TRUNCATE; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "high",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege UPDATE; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "medium",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege SELECT; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "medium",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege SELECT; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "low",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege REFERENCES; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "low",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee anon privilege TRIGGER; Application role anon. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "low",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege REFERENCES; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    },
+    {
+      "id": "broad-default-table-privilege",
+      "severity": "low",
+      "schema": "public",
+      "title": "Broad default table privilege",
+      "detail": "Defaults for owner supabase_admin in schema public grant grantee authenticated privilege TRIGGER; Application role authenticated. Future tables created by supabase_admin can receive this object privilege without an explicit table grant; actual access also requires schema USAGE.",
+      "recommendation": "Revoke the broad default privilege and grant only the table privileges required by each application role."
+    }
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "table": "activities",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "activities",
+          "name": "activities_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "activities",
+          "name": "activities_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "activities",
+          "name": "activities_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "activities",
+          "name": "activities_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "activities",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"activities\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "activities",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"activities_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "audit_logs",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "audit_logs",
+          "name": "audit_logs_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "audit_logs",
+          "name": "audit_logs_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "audit_logs",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"audit_logs\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "audit_logs",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"audit_logs_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "audits",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "audits",
+          "name": "audits_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "audits",
+          "name": "audits_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "audits",
+          "name": "audits_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "audits",
+          "name": "audits_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "audits",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"audits\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "audits",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"audits_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "automation_rules",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "automation_rules",
+          "name": "automation_rules_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "automation_rules",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"automation_rules\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "automation_rules",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"automation_rules_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "automation_runs",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "automation_runs",
+          "name": "automation_runs_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "automation_runs",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"automation_runs\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "automation_runs",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"automation_runs_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "clients",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "clients",
+          "name": "clients_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "clients",
+          "name": "clients_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "clients",
+          "name": "clients_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "clients",
+          "name": "clients_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "((workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids)) AND (( SELECT (auth.jwt() ->> 'aal'::text)) = 'aal2'::text))",
+          "checkExpression": "((workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids)) AND (( SELECT (auth.jwt() ->> 'aal'::text)) = 'aal2'::text))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "clients",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"clients\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "clients",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"clients_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "contacts",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "contacts",
+          "name": "contacts_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "contacts",
+          "name": "contacts_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "contacts",
+          "name": "contacts_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "contacts",
+          "name": "contacts_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "contacts",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"contacts\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "contacts",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"contacts_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "deal_stages",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "deal_stages",
+          "name": "deal_stages_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "deal_stages",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"deal_stages\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "deal_stages",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"deal_stages_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "deals",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "deals",
+          "name": "deals_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "deals",
+          "name": "deals_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "deals",
+          "name": "deals_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "deals",
+          "name": "deals_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "deals",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"deals\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "deals",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"deals_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "invoices",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "invoices",
+          "name": "invoices_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "invoices",
+          "name": "invoices_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "invoices",
+          "name": "invoices_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "invoices",
+          "name": "invoices_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "((workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids)) AND (( SELECT (auth.jwt() ->> 'aal'::text)) = 'aal2'::text))",
+          "checkExpression": "((workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids)) AND (( SELECT (auth.jwt() ->> 'aal'::text)) = 'aal2'::text))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "invoices",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"invoices\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "invoices",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"invoices_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "leads",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "leads",
+          "name": "leads_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "leads",
+          "name": "leads_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "leads",
+          "name": "leads_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "leads",
+          "name": "leads_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "leads",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"leads\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "leads",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"leads_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "login_attempts",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [],
+      "findings": [
+        {
+          "id": "rls-enabled-no-policies",
+          "severity": "medium",
+          "schema": "public",
+          "table": "login_attempts",
+          "title": "RLS is enabled but no policies exist",
+          "detail": "public.login_attempts will default-deny access for non-owner roles, which may break application reads or writes.",
+          "recommendation": "Add explicit policies for the roles and commands the application needs.",
+          "suggestedSql": [
+            "create policy \"users can read own login_attempts\"",
+            "  on \"public\".\"login_attempts\"",
+            "  for select",
+            "  to authenticated",
+            "  using ((select auth.uid()) = owner_id);"
+          ]
+        },
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "login_attempts",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"login_attempts\" force row level security;"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "meetings",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "meetings",
+          "name": "meetings_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "meetings",
+          "name": "meetings_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "meetings",
+          "name": "meetings_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "meetings",
+          "name": "meetings_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "meetings",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"meetings\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "meetings",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"meetings_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "memberships",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "memberships",
+          "name": "memberships_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(user_id = ( SELECT auth.uid() AS uid))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "memberships",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"memberships\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "memberships",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"memberships_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "notifications",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "notifications",
+          "name": "notifications_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(user_id = ( SELECT auth.uid() AS uid))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "notifications",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"notifications\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "notifications",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"notifications_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "onboarding_items",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "onboarding_items",
+          "name": "onboarding_items_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "onboarding_items",
+          "name": "onboarding_items_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "onboarding_items",
+          "name": "onboarding_items_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "onboarding_items",
+          "name": "onboarding_items_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "onboarding_items",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"onboarding_items\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "onboarding_items",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"onboarding_items_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "outreach_messages",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "outreach_messages",
+          "name": "outreach_messages_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "outreach_messages",
+          "name": "outreach_messages_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "outreach_messages",
+          "name": "outreach_messages_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "outreach_messages",
+          "name": "outreach_messages_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "outreach_messages",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"outreach_messages\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "outreach_messages",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"outreach_messages_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "proposals",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "proposals",
+          "name": "proposals_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "proposals",
+          "name": "proposals_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "proposals",
+          "name": "proposals_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "proposals",
+          "name": "proposals_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "proposals",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"proposals\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "proposals",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"proposals_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "scoring_rules",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "scoring_rules",
+          "name": "scoring_rules_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "scoring_rules",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"scoring_rules\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "scoring_rules",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"scoring_rules_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "sessions",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [],
+      "findings": [
+        {
+          "id": "rls-enabled-no-policies",
+          "severity": "medium",
+          "schema": "public",
+          "table": "sessions",
+          "title": "RLS is enabled but no policies exist",
+          "detail": "public.sessions will default-deny access for non-owner roles, which may break application reads or writes.",
+          "recommendation": "Add explicit policies for the roles and commands the application needs.",
+          "suggestedSql": [
+            "create policy \"users can read own sessions\"",
+            "  on \"public\".\"sessions\"",
+            "  for select",
+            "  to authenticated",
+            "  using ((select auth.uid()) = owner_id);"
+          ]
+        },
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "sessions",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"sessions\" force row level security;"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "settings",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "settings",
+          "name": "settings_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "settings",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"settings\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "settings",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"settings_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "tasks",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "tasks",
+          "name": "tasks_delete",
+          "command": "DELETE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "tasks",
+          "name": "tasks_insert",
+          "command": "INSERT",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": null,
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        },
+        {
+          "schema": "public",
+          "table": "tasks",
+          "name": "tasks_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        },
+        {
+          "schema": "public",
+          "table": "tasks",
+          "name": "tasks_update",
+          "command": "UPDATE",
+          "permissive": true,
+          "roles": [
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "tasks",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"tasks\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "tasks",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"tasks_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "templates",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "templates",
+          "name": "templates_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(workspace_id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "templates",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"templates\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "templates",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"templates_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "users",
+          "name": "users_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(id = ( SELECT auth.uid() AS uid))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "users",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"users\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "users",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"users_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "table": "workspaces",
+      "rlsEnabled": true,
+      "forceRls": false,
+      "policies": [
+        {
+          "schema": "public",
+          "table": "workspaces",
+          "name": "workspaces_select",
+          "command": "SELECT",
+          "permissive": true,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "usingExpression": "(id IN ( SELECT fn_user_org_ids() AS fn_user_org_ids))",
+          "checkExpression": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "force-rls-disabled",
+          "severity": "info",
+          "schema": "public",
+          "table": "workspaces",
+          "title": "FORCE ROW LEVEL SECURITY is disabled",
+          "detail": "The table owner bypasses RLS while FORCE RLS is disabled. Superusers and BYPASSRLS roles bypass RLS regardless of FORCE RLS.",
+          "recommendation": "Enable FORCE RLS for sensitive multi-tenant tables after confirming owner-side maintenance workflows.",
+          "suggestedSql": [
+            "alter table \"public\".\"workspaces\" force row level security;"
+          ]
+        },
+        {
+          "id": "public-permissive-policy",
+          "severity": "low",
+          "schema": "public",
+          "table": "workspaces",
+          "title": "Public-like role uses a permissive policy",
+          "detail": "Policy \"workspaces_select\" is permissive, so it is OR-combined with other permissive policies.",
+          "recommendation": "Review whether the policy should be restrictive or scoped to authenticated application roles."
+        }
+      ]
+    }
+  ]
+}
