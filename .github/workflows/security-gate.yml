@@ -67,6 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          echo "::notice title=rls-step::step body started"
           supabase status -o env > /tmp/sbstatus.txt || true
           DB_URL=$(grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' /tmp/sbstatus.txt | tr -d '"' | head -1)
           DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
@@ -80,6 +81,7 @@ jobs:
           # Actions log/artifact endpoints are down).
           PR_NUMBER=$(gh pr list --repo "${{ github.repository }}" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number' 2>/dev/null || true)
           if [ -z "${PR_NUMBER}" ]; then PR_NUMBER=$(gh pr view --json number --jq '.number' 2>/dev/null || true); fi
+          echo "::notice title=rls-step::pre-comment PR=${PR_NUMBER:-none}"
           if [ -n "${PR_NUMBER}" ]; then
             {
               echo "### rls-doctor live report (exit ${status})"
@@ -90,11 +92,11 @@ jobs:
             } > /tmp/rls-comment.md
             COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '.[] | select(.body | startswith("### rls-doctor live report")) | .id' | head -1)
             if [ -n "$COMMENT_ID" ]; then
-              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)"
+              POST_LOG=$(gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)" 2>&1) || echo "::notice title=gh-patch::${POST_LOG}"
             else
-              gh pr comment "$PR_NUMBER" --body-file /tmp/rls-comment.md
-            fi || echo "WARN: could not post diagnostics comment"
-          fi
+              POST_LOG=$(gh pr comment "$PR_NUMBER" --body-file /tmp/rls-comment.md 2>&1) || echo "::notice title=gh-comment::${POST_LOG}"
+            fi
+            echo "::notice title=gh-result::${POST_LOG:-posted ok}"          fi
           exit ${status}
 
       - name: Upload rls-doctor live report
