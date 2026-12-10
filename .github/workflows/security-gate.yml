@@ -148,7 +148,7 @@ jobs:
             echo "### CI diagnostics (run ${{ github.run_id }})"
             echo '#### tenant-guard runtime'
             echo '```'
-            tail -c 2500 /tmp/tenant-guard.log 2>/dev/null || echo "(no output)"
+            tail -c 9000 /tmp/tenant-guard.log 2>/dev/null || echo "(no output)"
             echo '```'
             echo '#### pgTAP'
             echo '```'
