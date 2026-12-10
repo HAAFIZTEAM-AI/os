@@ -111,7 +111,15 @@ jobs:
           if-no-files-found: ignore
 
       - name: tenant-guard — runtime tenant-isolation proofs
-        run: npx tenant-guard all 2>&1 | tee /tmp/tenant-guard.log
+        run: |
+          set -o pipefail
+          {
+            npx tenant-guard run
+            for g in prove drift anon-reads anon-writes identity rpc views columns triggers storage; do
+              echo "== tenant-guard $g =="
+              npx tenant-guard "$g"
+            done
+          } 2>&1 | tee /tmp/tenant-guard.log
         env:
           TENANT_GUARD_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
