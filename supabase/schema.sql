@@ -37,6 +37,8 @@ create table if not exists public.users (
   name text not null,
   is_super_admin boolean not null default false,
   status text not null default 'active',
+  mfa_secret text,
+  mfa_enabled boolean not null default false,
   reset_token_hash text,
   reset_token_expires timestamptz,
   created_at timestamptz not null default now(),
@@ -547,3 +549,20 @@ alter table public.automation_runs enable row level security;
 alter table public.audit_logs enable row level security;
 alter table public.notifications enable row level security;
 alter table public.settings enable row level security;
+
+-- append-only audit log + least-privilege function grants
+create or replace function public.fn_audit_logs_append_only()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  raise exception 'audit_logs is append-only (attempted %)', tg_op;
+end;
+$$;
+
+drop trigger if exists audit_logs_append_only on public.audit_logs;
+create trigger audit_logs_append_only
+  before update or delete on public.audit_logs
+  for each row execute function public.fn_audit_logs_append_only();
+
+revoke execute on function public.fn_user_org_ids() from public;
+revoke execute on function public.fn_audit_logs_append_only() from public, anon, authenticated, service_role;
+grant execute on function public.fn_user_org_ids() to anon, authenticated, service_role;
