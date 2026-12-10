@@ -10,6 +10,7 @@
  *   both sides filtered by the same wsId).
  * - Aggregates are computed in JS over tenant-scoped rows.
  */
+import { redact } from './security';
 import { supabase, unwrap } from './supabase';
 
 export type Row = Record<string, unknown>;
@@ -73,6 +74,8 @@ export interface UserRow {
   name: string;
   is_super_admin: boolean;
   status: string;
+  mfa_secret: string | null;
+  mfa_enabled: boolean;
   reset_token_hash: string | null;
   reset_token_expires: string | null;
   created_at: string;
@@ -1186,7 +1189,8 @@ export async function listAuditLogs(wsId: string, includeGlobal: boolean): Promi
 }
 
 export async function createAuditLog(wsId: string | null, v: Partial<AuditLogRow>): Promise<void> {
-  unwrap(await supabase().from('audit_logs').insert({ ...v, workspace_id: wsId }));
+  const detail = v.detail_json && typeof v.detail_json === 'object' ? redact(v.detail_json as Record<string, unknown>) : v.detail_json;
+  unwrap(await supabase().from('audit_logs').insert({ ...v, detail_json: detail, workspace_id: wsId }));
 }
 
 // ------------------------------------------------------- notifications ---

@@ -4,8 +4,17 @@ import {
   createSession, destroySession, hashPassword, isRateLimited,
   listUserWorkspaces, recordLoginAttempt, resetPassword, setResetToken, verifyPassword,
 } from '../auth';
-import { getMembership, getUserByEmail, getWorkspace, updateWorkspace } from '../data';
+import { getMembership, getUserByEmail, getWorkspace, updateWorkspace, updateUser } from '../data';
 import { supabase } from '../supabase';
+import { generateMfaSecret, otpauthUrl, verifyTotp } from '../mfa';
+
+/** super_admin and workspace owners must hold a second factor at login. */
+async function mfaRequired(userId: string, isSuperAdmin: boolean): Promise<boolean> {
+  if (process.env.MFA_ENFORCE === 'false') return false;
+  if (isSuperAdmin) return true;
+  const ws = await listUserWorkspaces(userId);
+  return ws.some((w) => w.role === 'owner');
+}
 
 export const authRoutes: RouteDef[] = [
   {
@@ -25,6 +34,23 @@ export const authRoutes: RouteDef[] = [
       }
       if (user.status !== 'active') throw new ApiError('Account disabled', 403);
       await recordLoginAttempt(email, ip); // keeps rate-window accounting consistent
+
+      // ---- MFA (Part 5.6): required for super_admin and workspace owners ----
+      if (await mfaRequired(user.id, !!user.is_super_admin)) {
+        if (!user.mfa_enabled) {
+          const secret = generateMfaSecret();
+          await updateUser(user.id, { mfa_secret: secret });
+          return ok({
+            mfa_enrollment_required: true,
+            mfa_setup: { secret, otpauth_url: otpauthUrl(secret, email) },
+            note: 'Enroll this secret in an authenticator app, then sign in with the 6-digit code in the totp field.',
+          });
+        }
+        const code = String(body.totp || '');
+        if (!user.mfa_secret || !verifyTotp(user.mfa_secret, code)) {
+          throw new ApiError('MFA code required or invalid', 401);
+        }
+      }
 
       const workspaces = await listUserWorkspaces(user.id);
       let workspaceId: string | null = workspaces[0]?.id ?? null;
