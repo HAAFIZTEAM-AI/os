@@ -7,8 +7,8 @@ import { PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function UsersSettingsPage() {
-  const ctx = getSessionContext();
+export default async function UsersSettingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const users = all<{ id: string; name: string; email: string; role: string; status: string; joined_at: string }>(

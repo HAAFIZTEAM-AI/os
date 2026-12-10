@@ -31,15 +31,15 @@ export const authRoutes: RouteDef[] = [
       if (user.is_super_admin) {
         workspaceId = (get<{ id: string }>('SELECT id FROM workspaces ORDER BY created_at LIMIT 1'))?.id ?? null;
       }
-      createSession(user.id, workspaceId);
+      await createSession(user.id, workspaceId);
       auditLog(workspaceId, user.id, 'login', 'user', user.id, { ip });
       return ok({ user: { id: user.id, name: user.name, email: user.email, is_super_admin: !!user.is_super_admin }, workspaces });
     },
   },
   {
     method: 'POST', path: '/api/auth/logout', public: true,
-    handler: () => {
-      destroySession();
+    handler: async () => {
+      await destroySession();
       return ok({ logged_out: true });
     },
   },

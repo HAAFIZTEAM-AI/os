@@ -7,8 +7,8 @@ import { DeleteButton, PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ProposalsPage() {
-  const ctx = getSessionContext();
+export default async function ProposalsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

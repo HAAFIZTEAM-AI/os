@@ -5,8 +5,8 @@ import { PageHeader } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-export default function ImportPage() {
-  const ctx = getSessionContext();
+export default async function ImportPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   return (
     <div className="mx-auto max-w-4xl">

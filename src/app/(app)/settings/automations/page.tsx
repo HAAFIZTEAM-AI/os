@@ -7,8 +7,8 @@ import { PatchButton, PostButton, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function AutomationsPage() {
-  const ctx = getSessionContext();
+export default async function AutomationsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

@@ -7,8 +7,8 @@ import { PatchButton } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ContactsPage() {
-  const ctx = getSessionContext();
+export default async function ContactsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

@@ -67,7 +67,7 @@ export async function handleApi(method: string, path: string, req: NextRequest):
     }
 
     if (!def.public) {
-      const ctx = getSessionContext();
+      const ctx = await getSessionContext();
       if (!ctx || !ctx.workspace) return fail('Not authenticated', 401);
       if (def.superAdmin && ctx.role !== 'super_admin') return fail('Platform admin only', 403);
       if (def.perm && !can(ctx.role, def.perm)) {

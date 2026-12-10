@@ -7,8 +7,8 @@ import { PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function AdminWorkspacesPage() {
-  const ctx = getSessionContext();
+export default async function AdminWorkspacesPage() {
+  const ctx = await getSessionContext();
   if (!ctx) redirect('/login');
   if (ctx.role !== 'super_admin') redirect('/dashboard');
 

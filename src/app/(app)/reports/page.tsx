@@ -7,8 +7,8 @@ import { dashboardStats } from '@/lib/stats';
 
 export const dynamic = 'force-dynamic';
 
-export default function ReportsPage() {
-  const ctx = getSessionContext();
+export default async function ReportsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

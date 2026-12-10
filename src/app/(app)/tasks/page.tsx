@@ -8,8 +8,8 @@ import { DeleteButton, PatchButton, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function TasksPage() {
-  const ctx = getSessionContext();
+export default async function TasksPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const today = new Date().toISOString().slice(0, 10);

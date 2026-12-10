@@ -11,11 +11,12 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default function LeadDetailPage({ params }: { params: { id: string } }) {
-  const ctx = getSessionContext();
+export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
-  const lead = get<Lead>('SELECT * FROM leads WHERE id = ? AND workspace_id = ?', params.id, ws.id);
+  const lead = get<Lead>('SELECT * FROM leads WHERE id = ? AND workspace_id = ?', id, ws.id);
   if (!lead) notFound();
 
   const contacts = all<Contact>('SELECT * FROM contacts WHERE lead_id = ? AND workspace_id = ? ORDER BY created_at', lead.id, ws.id);

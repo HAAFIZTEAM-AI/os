@@ -33,12 +33,6 @@ export function clientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 }
 
-export function requireCtx(): SessionContext {
-  const ctx = getSessionContext();
-  if (!ctx || !ctx.workspace) throw new ApiError('Not authenticated', 401);
-  return ctx;
-}
-
 export function requirePerm(ctx: SessionContext, perm: Permission): void {
   if (!can(ctx.role, perm)) throw new ApiError(`Forbidden: ${perm} not allowed for role ${ctx.role}`, 403);
 }

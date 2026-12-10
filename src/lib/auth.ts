@@ -49,14 +49,14 @@ export function isRateLimited(email: string, ip: string): boolean {
   return (r?.n ?? 0) >= MAX_FAILED_ATTEMPTS;
 }
 
-export function createSession(userId: string, workspaceId: string | null): string {
+export async function createSession(userId: string, workspaceId: string | null): Promise<string> {
   const token = crypto.randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
   run(
     'INSERT INTO sessions (id, user_id, workspace_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
     sha256(token), userId, workspaceId, expires, nowIso(),
   );
-  cookies().set(SESSION_COOKIE, token, {
+  (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.COOKIE_SECURE === 'true',
@@ -66,10 +66,11 @@ export function createSession(userId: string, workspaceId: string | null): strin
   return token;
 }
 
-export function destroySession(): void {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+export async function destroySession(): Promise<void> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
   if (token) run('DELETE FROM sessions WHERE id = ?', sha256(token));
-  cookies().delete(SESSION_COOKIE);
+  jar.delete(SESSION_COOKIE);
 }
 
 export interface SessionContext {
@@ -79,8 +80,8 @@ export interface SessionContext {
   role: string; // effective role: super_admin or membership role
 }
 
-export function getSessionContext(): SessionContext | null {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+export async function getSessionContext(): Promise<SessionContext | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const sess = get<{ user_id: string; workspace_id: string | null; expires_at: string }>(
     'SELECT user_id, workspace_id, expires_at FROM sessions WHERE id = ?', sha256(token),

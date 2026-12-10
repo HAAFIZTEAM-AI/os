@@ -6,8 +6,8 @@ import { Badge, Card, PageHeader } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-export default function AuditLogPage() {
-  const ctx = getSessionContext();
+export default async function AuditLogPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

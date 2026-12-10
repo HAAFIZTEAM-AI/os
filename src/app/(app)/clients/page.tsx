@@ -7,8 +7,8 @@ import { PatchButton, PatchSelect, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ClientsPage() {
-  const ctx = getSessionContext();
+export default async function ClientsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

@@ -8,8 +8,8 @@ import { TemplateEditor } from '@/components/client/template-editor';
 
 export const dynamic = 'force-dynamic';
 
-export default function TemplatesPage() {
-  const ctx = getSessionContext();
+export default async function TemplatesPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const templates = all<{ id: string; name: string; category: string; channel: string; subject: string; body: string }>(

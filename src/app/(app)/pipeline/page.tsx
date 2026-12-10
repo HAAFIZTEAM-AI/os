@@ -8,8 +8,8 @@ import { KanbanBoard } from '@/components/client/kanban';
 
 export const dynamic = 'force-dynamic';
 
-export default function PipelinePage() {
-  const ctx = getSessionContext();
+export default async function PipelinePage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

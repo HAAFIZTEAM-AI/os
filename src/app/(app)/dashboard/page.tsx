@@ -9,8 +9,8 @@ import { Card, EmptyState, PageHeader, StatCard, StatusBadge } from '@/component
 
 export const dynamic = 'force-dynamic';
 
-export default function DashboardPage() {
-  const ctx = getSessionContext();
+export default async function DashboardPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 

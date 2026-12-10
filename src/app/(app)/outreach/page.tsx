@@ -8,8 +8,9 @@ import { OutreachComposer } from '@/components/client/outreach-composer';
 
 export const dynamic = 'force-dynamic';
 
-export default function OutreachPage({ searchParams }: { searchParams: { lead?: string } }) {
-  const ctx = getSessionContext();
+export default async function OutreachPage({ searchParams }: { searchParams: Promise<{ lead?: string }> }) {
+  const sp = await searchParams;
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
 
@@ -88,7 +89,7 @@ export default function OutreachPage({ searchParams }: { searchParams: { lead?: 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <Card title="New outreach draft">
-            <OutreachComposer leads={leads} templates={templates} preselectedLead={searchParams.lead} />
+            <OutreachComposer leads={leads} templates={templates} preselectedLead={sp.lead} />
           </Card>
           <MsgList items={pending} title="Awaiting approval" empty="Inbox zero — nothing to review" />
         </div>

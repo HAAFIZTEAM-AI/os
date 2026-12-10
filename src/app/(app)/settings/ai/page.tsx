@@ -7,8 +7,8 @@ import { QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function AiSettingsPage() {
-  const ctx = getSessionContext();
+export default async function AiSettingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const setting = get<{ value: string }>("SELECT value FROM settings WHERE workspace_id = ? AND key = 'ai'", ws.id);

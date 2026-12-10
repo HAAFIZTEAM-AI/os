@@ -5,8 +5,8 @@ import { PageHeader } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewLeadPage() {
-  const ctx = getSessionContext();
+export default async function NewLeadPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   return (
     <div className="mx-auto max-w-3xl">

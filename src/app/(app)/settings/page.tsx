@@ -16,8 +16,8 @@ const SETTINGS_LINKS = [
   { href: '/settings/audit-log', label: 'Audit log', desc: 'Who changed what, when — full compliance trail' },
 ];
 
-export default function SettingsPage() {
-  const ctx = getSessionContext();
+export default async function SettingsPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const emailSettings = JSON.parse(ws.email_settings_json || '{}') as Record<string, string>;

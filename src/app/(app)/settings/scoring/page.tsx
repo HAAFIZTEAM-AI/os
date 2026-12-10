@@ -7,8 +7,8 @@ import { DeleteButton, PatchButton, QuickForm } from '@/components/client/crud';
 
 export const dynamic = 'force-dynamic';
 
-export default function ScoringPage() {
-  const ctx = getSessionContext();
+export default async function ScoringPage() {
+  const ctx = await getSessionContext();
   if (!ctx || !ctx.workspace) redirect('/login');
   const ws = ctx.workspace;
   const rules = all<{ id: string; name: string; field: string; operator: string; value: string; points: number; active: number }>(
