@@ -27,7 +27,16 @@ export const authRoutes: RouteDef[] = [
       if (await isRateLimited(email, ip)) {
         throw new ApiError('Too many failed attempts. Try again in 15 minutes.', 429);
       }
-      const user = await getUserByEmail(email);
+      let user;
+      try {
+        user = await getUserByEmail(email);
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        // Count failed attempts even when the user lookup is unavailable, so
+        // the rate limiter keeps working; auth fails closed.
+        await recordLoginAttempt(email, ip);
+        throw new ApiError('Login temporarily unavailable', 503);
+      }
       if (!user || !verifyPassword(password, user.password_hash)) {
         await recordLoginAttempt(email, ip);
         throw new ApiError('Invalid email or password', 401);

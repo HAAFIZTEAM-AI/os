@@ -38,14 +38,39 @@ export function sha256(s: string): string {
   return crypto.createHash('sha256').update(s).digest('hex');
 }
 
+const RATE_WINDOW_MS = 15 * 60_000;
+const RATE_MAX = 5;
+
 export async function recordLoginAttempt(email: string, ip: string): Promise<void> {
-  await recordAttempt(email.toLowerCase(), ip);
+  const key = `${email.toLowerCase()}|${ip}`;
+  const now = Date.now();
+  const win = (memWindow.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  win.push(now);
+  memWindow.set(key, win);
+  try {
+    await recordAttempt(email, ip); // durable audit row (best effort)
+  } catch {
+    /* attempts table unavailable — memory window still enforced */
+  }
 }
 
+// In-memory fallback window so rate limiting still holds if the attempts
+// table is unreachable (defence in depth; per-process, best effort).
+const memWindow = new Map<string, number[]>();
+
 export async function isRateLimited(email: string, ip: string): Promise<boolean> {
-  const since = new Date(Date.now() - ATTEMPT_WINDOW_MIN * 60 * 1000).toISOString();
-  const n = await countLoginAttempts(email.toLowerCase(), ip, since);
-  return n >= MAX_FAILED_ATTEMPTS;
+  const key = `${email.toLowerCase()}|${ip}`;
+  const now = Date.now();
+  const win = (memWindow.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  memWindow.set(key, win);
+  if (win.length >= RATE_MAX) return true;
+  try {
+    const since = new Date(now - RATE_WINDOW_MS).toISOString();
+    const n = await countLoginAttempts(email.toLowerCase(), ip, since);
+    return n + win.length >= RATE_MAX;
+  } catch {
+    return false; // DB counter unavailable; memory window already enforced above
+  }
 }
 
 export async function createSession(userId: string, workspaceId: string | null): Promise<string> {
