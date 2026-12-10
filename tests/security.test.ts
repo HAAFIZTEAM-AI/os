@@ -43,9 +43,9 @@ describe('SSRF guard', () => {
     'https://172.16.0.1/',
     'https://[::1]/',
     'https://metadata.google.internal/computeMetadata/v1/',
-  ])('rejects %s', (u) => {
+  ])('rejects %s', async (u) => {
     expect(() => assertSafeHttpUrl(u)).toThrow(UnsafeUrlError);
-    expect(safeFetch(u)).rejects.toThrow(UnsafeUrlError);
+    await expect(safeFetch(u)).rejects.toThrow(UnsafeUrlError);
   });
 
   it('rejects non-https schemes', () => {
