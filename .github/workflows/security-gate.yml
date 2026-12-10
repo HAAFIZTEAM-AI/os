@@ -58,21 +58,20 @@ jobs:
 
       - name: rls-doctor — live local-stack audit
         run: |
-          set -euo pipefail
-          # Derive the DB URL from the running stack (fallback: standard local port).
-          DB_URL=$(supabase status -o env 2>/dev/null | grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' | tr -d '"' | head -1 || true)
+          set -uo pipefail
+          echo "=== supabase status ==="
+          supabase status -o env | tee /tmp/sbstatus.txt | grep -oP '^(DB_URL|API_URL)=.*' || true
+          echo "::notice title=supabase status::$(tr '\n' '|' < /tmp/sbstatus.txt | head -c 300)"
+          DB_URL=$(grep -oP '^(DB_URL|POSTGRES_URL)=\K.*' /tmp/sbstatus.txt | tr -d '"' | head -1)
           DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
           echo "Auditing live DB at: ${DB_URL}"
-          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json || status=$?
-          echo "rls-doctor exit: ${status:-0}"
-          cat rls-live-report.json || true
-          {
-            echo "## rls-doctor live report"
-            echo '```json'
-            cat rls-live-report.json || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit ${status:-0}
+          npx -y rls-doctor@0.5.8 check -c "$DB_URL" --fail-on high --json --statement-timeout 30000 > rls-live-report.json 2> rls-live-stderr.txt
+          status=$?
+          echo "rls-doctor exit: ${status}"
+          echo "--- stderr ---"; cat rls-live-stderr.txt || true
+          echo "--- report ---"; cat rls-live-report.json || true
+          echo "::error title=rls-doctor exit ${status}::$( { cat rls-live-stderr.txt; echo; head -c 3000 rls-live-report.json; } | tr '\n' '|' | head -c 3500)"
+          exit ${status}
 
       - name: Upload rls-doctor live report
         if: always()
