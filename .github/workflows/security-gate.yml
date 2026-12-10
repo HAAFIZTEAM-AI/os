@@ -72,7 +72,8 @@ jobs:
           cat rls-live-report.json || true
           # Post the raw report as a sticky PR comment (readable even when the
           # Actions log/artifact endpoints are down).
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          PR_NUMBER=$(gh pr list --repo "${{ github.repository }}" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "${PR_NUMBER}" ]; then
             {
               echo "### rls-doctor live report (exit ${status})"
               echo '```json'
@@ -84,7 +85,7 @@ jobs:
             if [ -n "$COMMENT_ID" ]; then
               gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body=@" /tmp/rls-comment.md" >/dev/null 2>&1 ||               gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$COMMENT_ID" -f body="$(cat /tmp/rls-comment.md)" >/dev/null
             else
-              gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/rls-comment.md >/dev/null
+              gh pr comment "$PR_NUMBER" --body-file /tmp/rls-comment.md >/dev/null
             fi
           fi
           exit ${status}
