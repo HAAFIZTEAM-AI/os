@@ -7,6 +7,7 @@ import {
 } from '@/lib/data';
 import type { Contact, Deal, Lead, Task } from '@/lib/types';
 import { fmtDate, fmtDateTime, money, pretty } from '@/lib/format';
+import { safeHref } from '@/lib/security';
 import { Badge, Card, PageHeader, StatusBadge } from '@/components/ui';
 import {
   AddContactForm, AuditPanel, CreateDealForm, LeadStatusControl, QuickTaskForm, DeleteLeadButton,
@@ -63,7 +64,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <Card title="Company information">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Website</dt>
-                <dd>{lead.website ? <a className="text-brand hover:underline" href={lead.website} target="_blank" rel="noreferrer">{lead.website}</a> : '—'}</dd></div>
+                <dd>{safeHref(lead.website) ? <a className="text-brand hover:underline" href={safeHref(lead.website)!} target="_blank" rel="noreferrer">{lead.website}</a> : '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Industry</dt><dd>{lead.industry ?? '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Country</dt><dd>{lead.country ?? '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Created</dt><dd>{fmtDate(lead.created_at, ws.timezone)}</dd></div>

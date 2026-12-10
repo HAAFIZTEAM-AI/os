@@ -55,7 +55,7 @@ export async function createSession(userId: string, workspaceId: string | null):
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === 'true',
+    secure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: SESSION_DAYS * 86400,
   });

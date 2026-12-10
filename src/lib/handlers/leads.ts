@@ -8,6 +8,7 @@ import {
 } from '../data';
 import { computeScore, loadScoringRules } from '../scoring';
 import { autoMapColumns, buildRows, normalizeDomain, parseCsv, toCsv, type ImportField } from '../csv';
+import { safeHref } from '../security';
 import { fireEvent } from '../automation';
 import type { Lead } from '../types';
 
@@ -28,7 +29,9 @@ export const leadRoutes: RouteDef[] = [
       const ws = ctx.workspace!.id;
       const name = String(body.company_name || '').trim();
       if (!name) throw new ApiError('Company name is required');
-      const website = body.website ? String(body.website).trim() : null;
+      const websiteRaw = body.website ? String(body.website).trim() : null;
+      const website = websiteRaw === null ? null : safeHref(websiteRaw);
+      if (websiteRaw && websiteRaw !== '' && website === null) throw new ApiError('Website must be an http(s) URL');
       const domain = normalizeDomain(website);
       const email = body.business_email ? String(body.business_email).trim().toLowerCase() : null;
 
