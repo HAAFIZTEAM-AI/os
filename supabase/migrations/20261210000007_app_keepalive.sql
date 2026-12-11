@@ -16,7 +16,11 @@ alter table public.app_keepalive enable row level security;
 
 drop policy if exists app_keepalive_anon_read on public.app_keepalive;
 create policy app_keepalive_anon_read on public.app_keepalive
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated using (id = 1);  -- row predicate: only the singleton row
+
+-- Migration 0006 revoked the broad default privileges, so this later table
+-- needs an explicit read grant for the keep-alive ping to work at all.
+grant select on public.app_keepalive to anon, authenticated;
 
 -- no insert/update/delete policies: user roles cannot write; service_role bypasses RLS
 
