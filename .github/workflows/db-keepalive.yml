@@ -1,0 +1,70 @@
+# Free-tier database keep-alive (Phase 1 — zero cost).
+#
+# Supabase pauses Free projects after ~7 days of low database activity. This
+# workflow issues several real reads per day (field-tested: sparse pings every
+# 4-5 days still got paused; daily + multiple queries is the working pattern).
+#
+# Costs: GitHub Actions cron on a PUBLIC repo = unlimited free minutes.
+# Secrets (repo Settings -> Secrets -> Actions): SUPABASE_URL, SUPABASE_ANON_KEY
+#
+# The repo is public, so GitHub auto-disables scheduled workflows after 60 days
+# without repository activity — the monthly marker commit below prevents that.
+
+name: db-keepalive
+
+on:
+  schedule:
+    - cron: '17 8 * * *'   # daily 08:17 UTC (off the top-of-hour rush)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: db-keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database (5 real reads)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::warning::SUPABASE_URL / SUPABASE_ANON_KEY secrets not set — skipping ping (add them in repo Settings -> Secrets -> Actions)"
+            exit 0
+          fi
+          for i in 1 2 3 4 5; do
+            status=$(curl -sS -o /tmp/keepalive-body.json -w '%{http_code}' \
+              --retry 5 --retry-all-errors --retry-delay 15 \
+              "${SUPABASE_URL}/rest/v1/app_keepalive?select=id,pinged_at&limit=1" \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+            echo "ping ${i}: HTTP ${status}"
+            if [ "${status}" != "200" ]; then cat /tmp/keepalive-body.json; exit 1; fi
+            sleep 2
+          done
+
+      # Public repos: GitHub disables scheduled workflows after 60 days with no
+      # repository activity. One marker commit per month keeps both the cron and
+      # the free-tier project alive. (Runs only on the default branch.)
+      - name: Checkout for the monthly marker
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@v4
+        with:
+          token: ${{ github.token }}
+      - name: Monthly repo-activity marker commit
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          day=$(date -u +%-d)
+          if [ "$day" != "1" ]; then echo "not the 1st — skipping marker"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: monthly keepalive marker (keeps scheduled workflows enabled)"
+          git push

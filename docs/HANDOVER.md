@@ -53,6 +53,22 @@ and the PR description for raw outputs. Summary:
 - Kanban drag-and-drop (Playwright, dnd-kit) is **in_progress** — the board
   renders columns/cards; drag persistence not yet implemented.
 
+## 2b. Phase 1 — 100% FREE stack (live deployment)
+
+Everything in Phase 1 is free-tier only: Vercel Hobby (`*.vercel.app`,
+non-commercial per ToS), Supabase Free, GitHub Actions (public repo =
+unlimited minutes), built-in AI drafts (no OpenAI). Paid/usage-based items
+(custom domain, Vercel Pro, Supabase Pro, OpenAI API, email at scale,
+Stripe) are deferred to Phase 2 and disabled by default
+(`.env.example` Phase-2 block must stay empty).
+
+**DB pause protection (required manual step):** Supabase pauses Free projects
+after ~7 days of low activity. The `db-keepalive` workflow pings the database
+daily (5 reads; field-tested that sparse pings still got paused) and commits a
+monthly marker (public repos: scheduled workflows auto-disable after 60 idle
+days). Setup: add repo secrets `SUPABASE_URL` + `SUPABASE_ANON_KEY`, then
+enable + manually run the `db-keepalive` workflow once.
+
 ## 3. Manual steps (new deployment)
 
 1. Create a Supabase project (or reuse one), keep credentials in

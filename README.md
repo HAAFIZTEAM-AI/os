@@ -44,31 +44,53 @@ npm run build         # production build (29 routes)
 ./scripts/verify-deps.sh   # pinned deps + npm audit gate
 ```
 
-## Deploy on Vercel (or any Node host)
+## 🚀 Go LIVE for FREE (Phase 1 — zero cost, zero paid tiers)
 
-1. **Import the repo** in Vercel → framework preset **Next.js** (auto-detected;
-   no extra config needed, `vercel.json` is intentionally not required).
-2. **Set environment variables** (Project → Settings → Environment Variables):
+Phase 1 mein kuch bhi paid/usage-based nahi: hosting Vercel **Hobby** (free),
+database Supabase **Free**, CI GitHub Actions **free** (public repo = unlimited
+minutes), domain `https://<app>.vercel.app` (free subdomain), AI drafts
+built-in free generator.
 
-   | Variable | Value | Required |
+> ⚠️ Vercel Hobby sirf **non-commercial** use ke liye hai (ToS, Nov 2026).
+> Client/commercial launch = Phase 2 (Pro + custom domain + paid DB).
+
+### 1. Vercel pe import (2 minute)
+1. [vercel.com](https://vercel.com) → **Add New Project** → repo
+   `HAAFIZTEAM-AI/os` import karo (Next.js auto-detect, koi config file nahi chahiye).
+2. Environment Variables (Production + Preview):
+
+   | Variable | Value | Kahan se |
    |---|---|---|
-   | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | yes |
-   | `SUPABASE_SECRET_KEY` | service-role / `sb_secret_…` key (server-only) | yes |
-   | `COOKIE_SECURE` | `true` | yes (production) |
-   | `APP_URL` | `https://<your-domain>` | yes |
-   | `OPENAI_API_KEY` | OpenAI key (optional — built-in draft generator otherwise) | no |
-   | `OPENAI_MODEL` | e.g. `gpt-4o-mini` | no |
-   | `MFA_ENFORCE` | `false` to disable mandatory MFA for owners | no |
+   | `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Supabase dashboard → Settings → API |
+   | `SUPABASE_SECRET_KEY` | `sb_secret_…` (service role, server-only) | wahi page |
+   | `COOKIE_SECURE` | `true` | fixed |
+   | `APP_URL` | `https://<aapka-app>.vercel.app` | Vercel ka domain |
 
-3. **Deploy.** Build needs no database access (all pages are dynamic at request
-   time), so the build step always succeeds; the app connects to Supabase at runtime.
-4. First request seeds the demo data automatically (or run the seed from a
-   one-off job). Set `COOKIE_SECURE=true` — cookies are HttpOnly + SameSite=Lax.
+   `OPENAI_API_KEY` **mat set karo** (Phase 1 = free built-in AI drafts).
+3. **Deploy** dabao — build ko DB ki zaroorat nahi (sab pages dynamic), runtime
+   pe apne aap connect ho jata hai. Pehli request pe demo data auto-seed hota hai.
 
-**Security note:** the `SUPABASE_SECRET_KEY` must only ever live in Vercel env
-settings (or `.env.local` locally) — never in the repo. The CI workflow
-(`.github/workflows/security-gate.yml`) is a blocking merge gate (npm audit,
-rls-doctor, tenant-guard, pgTAP, unit tests).
+### 2. Database ko FREE mein hamesha zinda rakho (important!)
+
+Supabase Free projects **7 din low activity pe PAUSE** ho jate hain. Is repo mein
+`db-keepalive` workflow hai (free GitHub Actions cron) jo **roz** 5 real queries
+marta hai — research mein 4-5 dinn ke sparse pings bhi fail hue the, isliye daily
+pattern use kiya hai. Sirf 2 cheezein karni hain:
+
+1. GitHub repo → **Settings → Secrets and variables → Actions** → 2 secrets add karo:
+   `SUPABASE_URL` (same as above) + `SUPABASE_ANON_KEY` (Supabase dashboard → API →
+   `anon` / `publishable` key — ye public key hoti hai, phir bhi secret rakho).
+2. **Actions** tab → `db-keepalive` workflow → **Enable** karo (aur pehli dafa
+   `Run workflow` se test kar lo — green = done).
+
+Workflow khud mahine mein ek marker commit bhi karta hai (public repo mein 60 din
+baad GitHub scheduled workflows disable kar deta hai — us se bachne ke liye).
+
+### Phase 2 (paid — abhi hata diye hain)
+- Custom domain (~$10–15/yr) + Vercel Pro ($20/mo) — commercial use ke liye zaroori
+- Supabase Pro (~$25/mo) — pause khatam, backups/SLA
+- OpenAI API (usage-based) — smarter AI drafts (built-in generator free hai)
+- Transactional email at scale, Stripe payments (abhi stub hain)
 
 ## Docs
 
