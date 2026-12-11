@@ -9,51 +9,241 @@
     "not-started": "not built"
   },
   "security_foundation": [
-    { "item": "Next.js >= 16.5.1 (RCE-class advisories remediated)", "status": "done", "evidence": "npm view + npm audit 0 vulnerabilities" },
-    { "item": "Supabase Postgres schema + migrations (25 tables, SQLite purged)", "status": "done", "evidence": "applied live on project nkltljfgsqiydpjaketg; supabase/db.ts purged" },
-    { "item": "RLS enabled + tenant policy on every table", "status": "done", "evidence": "pg_class rowsecurity 25/25; strict policy checks 0 findings" },
-    { "item": "Tenant isolation tests A-G (cross-tenant select/update/delete + anon)", "status": "done", "evidence": "docs/evidence/rls-live-tests.md (raw)" },
-    { "item": "pgTAP suite supabase/tests/rls_test.sql", "status": "done", "evidence": "11/11 ok live" },
-    { "item": "Function hardening (auth.uid() in select, search_path='')", "status": "done", "evidence": "pg_get_functiondef raw + EXPLAIN Index Scan 10k" },
-    { "item": "SECURITY DEFINER 4-role revoke + search_path", "status": "done", "evidence": "docs/evidence/security-definer-audit.md (N/A: zero definer functions; proacl raw)" },
-    { "item": "rls-doctor schema check (blocking)", "status": "done", "evidence": "EXIT=0, 549-line schema.sql" },
-    { "item": "tenant-guard static run (4/4 guards)", "status": "done", "evidence": "EXIT=0 raw output" },
-    { "item": "security-gate.yml blocking CI workflow", "status": "done", "evidence": "workflow file + run output" },
-    { "item": "IDOR forged-id server action test", "status": "done", "evidence": "tests/security.test.ts (404 raw)" },
-    { "item": "XSS payload rendering tests (3 payloads)", "status": "done", "evidence": "tests/security.test.ts" },
-    { "item": "CSRF Origin:null rejection + cookie flags", "status": "done", "evidence": "curl 403 raw + cookie flags in auth.ts" },
-    { "item": "SSRF guard (https-only, private ranges, timeout, size cap)", "status": "done", "evidence": "tests + safeFetch implementation" },
-    { "item": "Security headers (CSP/HSTS/XFO/nosniff/Referrer/Permissions)", "status": "done", "evidence": "curl -I raw" },
-    { "item": "Login rate limit 5/15min -> 429", "status": "done", "evidence": "tests + e2e script step" },
-    { "item": "MFA (TOTP) for super_admin/owner + AAL2 RLS option", "status": "done", "evidence": "RFC-6238 tests + live AAL2 rows_changed proof" },
-    { "item": "Log redaction + append-only audit log", "status": "done", "evidence": "redact() tests + DB trigger live proof (INSERT ok, UPDATE/DELETE blocked)" },
-    { "item": "Supply chain: pinned deps verified + npm audit clean", "status": "done", "evidence": "scripts/verify-deps.sh raw output" },
-    { "item": "Storage tenant paths", "status": "done", "evidence": "storagePath() + tests (app uses no storage yet)" },
-    { "item": "AI draft-only + manual review required", "status": "done", "evidence": "tests/ai-draft.test.ts" },
-    { "item": "Kanban drag-and-drop (Playwright, no dragTo)", "status": "in_progress", "evidence": "dnd-kit not yet integrated; board renders columns/cards" },
-    { "item": "AGENTS.md design-system rules", "status": "done", "evidence": "AGENTS.md" }
+    {
+      "item": "Next.js >= 16.5.1 (RCE-class advisories remediated)",
+      "status": "done",
+      "evidence": "npm view + npm audit 0 vulnerabilities"
+    },
+    {
+      "item": "Supabase Postgres schema + migrations (25 tables, SQLite purged)",
+      "status": "done",
+      "evidence": "applied live on project nkltljfgsqiydpjaketg; supabase/db.ts purged"
+    },
+    {
+      "item": "RLS enabled + tenant policy on every table",
+      "status": "done",
+      "evidence": "pg_class rowsecurity 25/25; strict policy checks 0 findings"
+    },
+    {
+      "item": "Tenant isolation tests A-G (cross-tenant select/update/delete + anon)",
+      "status": "done",
+      "evidence": "docs/evidence/rls-live-tests.md (raw)"
+    },
+    {
+      "item": "pgTAP suite supabase/tests/rls_test.sql",
+      "status": "done",
+      "evidence": "11/11 ok live"
+    },
+    {
+      "item": "Function hardening (auth.uid() in select, search_path='')",
+      "status": "done",
+      "evidence": "pg_get_functiondef raw + EXPLAIN Index Scan 10k"
+    },
+    {
+      "item": "SECURITY DEFINER 4-role revoke + search_path",
+      "status": "done",
+      "evidence": "docs/evidence/security-definer-audit.md (N/A: zero definer functions; proacl raw)"
+    },
+    {
+      "item": "rls-doctor schema check (blocking)",
+      "status": "done",
+      "evidence": "EXIT=0, 549-line schema.sql"
+    },
+    {
+      "item": "tenant-guard static run (4/4 guards)",
+      "status": "done",
+      "evidence": "EXIT=0 raw output"
+    },
+    {
+      "item": "security-gate.yml blocking CI workflow",
+      "status": "done",
+      "evidence": "workflow file + run output"
+    },
+    {
+      "item": "IDOR forged-id server action test",
+      "status": "done",
+      "evidence": "tests/security.test.ts (404 raw)"
+    },
+    {
+      "item": "XSS payload rendering tests (3 payloads)",
+      "status": "done",
+      "evidence": "tests/security.test.ts"
+    },
+    {
+      "item": "CSRF Origin:null rejection + cookie flags",
+      "status": "done",
+      "evidence": "curl 403 raw + cookie flags in auth.ts"
+    },
+    {
+      "item": "SSRF guard (https-only, private ranges, timeout, size cap)",
+      "status": "done",
+      "evidence": "tests + safeFetch implementation"
+    },
+    {
+      "item": "Security headers (CSP/HSTS/XFO/nosniff/Referrer/Permissions)",
+      "status": "done",
+      "evidence": "curl -I raw"
+    },
+    {
+      "item": "Login rate limit 5/15min -> 429",
+      "status": "done",
+      "evidence": "tests + e2e script step"
+    },
+    {
+      "item": "MFA (TOTP) for super_admin/owner + AAL2 RLS option",
+      "status": "done",
+      "evidence": "RFC-6238 tests + live AAL2 rows_changed proof"
+    },
+    {
+      "item": "Log redaction + append-only audit log",
+      "status": "done",
+      "evidence": "redact() tests + DB trigger live proof (INSERT ok, UPDATE/DELETE blocked)"
+    },
+    {
+      "item": "Supply chain: pinned deps verified + npm audit clean",
+      "status": "done",
+      "evidence": "scripts/verify-deps.sh raw output"
+    },
+    {
+      "item": "Storage tenant paths",
+      "status": "done",
+      "evidence": "storagePath() + tests (app uses no storage yet)"
+    },
+    {
+      "item": "AI draft-only + manual review required",
+      "status": "done",
+      "evidence": "tests/ai-draft.test.ts"
+    },
+    {
+      "item": "Kanban drag-and-drop (Playwright, no dragTo)",
+      "status": "in_progress",
+      "evidence": "dnd-kit not yet integrated; board renders columns/cards"
+    },
+    {
+      "item": "AGENTS.md design-system rules",
+      "status": "done",
+      "evidence": "AGENTS.md"
+    }
   ],
   "mvp_features": [
-    { "item": "Auth + workspaces (multi-tenant, demo logins)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Dashboard (stats, funnel, revenue, cash collected)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Leads CRUD + filters + search + pagination", "status": "code-complete-pending-live-e2e" },
-    { "item": "Lead detail (profile, activities, deals, tasks, audits, outreach, meetings)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Pipeline kanban (stage view)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Contacts", "status": "code-complete-pending-live-e2e" },
-    { "item": "Tasks", "status": "code-complete-pending-live-e2e" },
-    { "item": "Meetings", "status": "code-complete-pending-live-e2e" },
-    { "item": "Outreach + templates", "status": "code-complete-pending-live-e2e" },
-    { "item": "Proposals", "status": "code-complete-pending-live-e2e" },
-    { "item": "Clients + onboarding", "status": "code-complete-pending-live-e2e" },
-    { "item": "Invoices + billing (Stripe links stubbed, no real Stripe)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Website audit (AI draft-only)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Automation rules + runs", "status": "code-complete-pending-live-e2e" },
-    { "item": "Scoring rules", "status": "code-complete-pending-live-e2e" },
-    { "item": "AI settings + prompt templates", "status": "code-complete-pending-live-e2e" },
-    { "item": "Users / roles / permissions admin", "status": "code-complete-pending-live-e2e" },
-    { "item": "Workspaces + onboarding admin", "status": "code-complete-pending-live-e2e" },
-    { "item": "Reports (sources, team, funnel, revenue, activities)", "status": "code-complete-pending-live-e2e" },
-    { "item": "CSV import/export (leads)", "status": "code-complete-pending-live-e2e" },
-    { "item": "Audit log viewer", "status": "code-complete-pending-live-e2e" }
+    {
+      "item": "Auth + workspaces (multi-tenant, demo logins)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Dashboard (stats, funnel, revenue, cash collected)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Leads CRUD + filters + search + pagination",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Lead detail (profile, activities, deals, tasks, audits, outreach, meetings)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Pipeline kanban (stage view)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Contacts",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Tasks",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Meetings",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Outreach + templates",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Proposals",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Clients + onboarding",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Invoices + billing (Stripe links stubbed, no real Stripe)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Website audit (AI draft-only)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Automation rules + runs",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Scoring rules",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "AI settings + prompt templates",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Users / roles / permissions admin",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Workspaces + onboarding admin",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Reports (sources, team, funnel, revenue, activities)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "CSV import/export (leads)",
+      "status": "code-complete-pending-live-e2e"
+    },
+    {
+      "item": "Audit log viewer",
+      "status": "code-complete-pending-live-e2e"
+    }
+  ],
+  "phase1_free_stack": [
+    {
+      "item": "Vercel Hobby hosting + *.vercel.app domain (non-commercial)",
+      "status": "done",
+      "evidence": "build green 29 routes; README deploy steps"
+    },
+    {
+      "item": "Supabase Free database + RLS (no paid tier)",
+      "status": "done",
+      "evidence": "live project nkltljfgsqiydpjaketg"
+    },
+    {
+      "item": "DB keep-alive (daily GitHub Actions cron, field-tested pattern)",
+      "status": "done",
+      "evidence": ".github/workflows/db-keepalive.yml + app_keepalive table"
+    },
+    {
+      "item": "Built-in free AI drafts (OpenAI disabled in Phase 1)",
+      "status": "done",
+      "evidence": "tests/ai-draft.test.ts; .env.example Phase-2 block empty"
+    },
+    {
+      "item": "CI security gates on GitHub Actions free minutes",
+      "status": "done",
+      "evidence": "security-gate workflow, 17/17 steps green"
+    }
+  ],
+  "phase2_paid_deferred": [
+    "custom domain (~$10-15/yr)",
+    "Vercel Pro ($20/mo, required for commercial use)",
+    "Supabase Pro (~$25/mo, no pause, backups/SLA)",
+    "OpenAI API (usage-based smart drafts)",
+    "transactional email at scale",
+    "Stripe payments (currently stubbed)"
   ]
 }

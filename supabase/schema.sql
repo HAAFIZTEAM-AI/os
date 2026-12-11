@@ -576,3 +576,13 @@ grant select on all tables in schema public to anon;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 revoke execute on all functions in schema public from public;
+
+-- free-tier keep-alive row (migration 0007)
+create table if not exists public.app_keepalive (
+  id int primary key check (id = 1),
+  pinged_at timestamptz not null default now()
+);
+alter table public.app_keepalive enable row level security;
+create policy app_keepalive_anon_read on public.app_keepalive
+  for select to anon, authenticated using (id = 1);
+grant select on public.app_keepalive to anon, authenticated;
